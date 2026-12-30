@@ -1,0 +1,499 @@
+[
+ {
+  "at": 1798612600000,
+  "date": "2026-12-30",
+  "lab": {
+   "cmd": "wc -l incident.log\nhead -n 20 incident.log\nshuf -n 20 incident.log",
+   "file": "lab/incident.log",
+   "how": "אני עבדתי בטרמינל, ב-Git Bash. פותחים אותו בתיקייה שאליה ירד הקובץ, ומסתכלים מה יש בפנים:",
+   "intro": "הרשת של Meridian הותקפה. קיבלתם לוג של יומיים, 11 ו-12.8.2026, עם 50,046 שורות. המטרה: להבין איך התוקף נכנס, לאן התקדם ומה אפשר להוכיח.",
+   "name": "incident.log",
+   "qs": [
+    {
+     "a": "8 שורות. שלוש מהן רעש, והשאר הן נקודת פתיחה טובה.",
+     "q": "כמה שורות נשארות אחרי שמסתירים את חמשת סוגי השורות הנפוצים: EventID, תעבורת Firewall, LDAP, גלישה ו-DNS?"
+    },
+    {
+     "a": "45.155.205.233 (שורות 25587, 25588)",
+     "q": "מאיזו כתובת ניסו לנצל את החולשה ב-Firewall?"
+    },
+    {
+     "a": "הדומיין שבמייל, vpn-globalprotect-meridian.com, מוביל לאותה כתובת IP (שורה 28990).",
+     "q": "מה הקשר בין המייל ששלחו לעובדים לבין ההתקפה על ה-Firewall?"
+    },
+    {
+     "a": "שלושה הורידו (29078, 29081, 29802). אצל שניים יש תיעוד של הרצה (29273, 29823).",
+     "q": "כמה עובדים הורידו את הקובץ, ואצל כמה מהם יש תיעוד שהוא הורץ?"
+    },
+    {
+     "a": "185.220.101.101, פורט 8883 (שורות 29279, 29829)",
+     "q": "לאיזה שרת ופורט התחברו המחשבים הנגועים?"
+    },
+    {
+     "a": "explorer.exe במחשב FIN-WS-07 (שורה 31231)",
+     "q": "איזה תהליך חריג ניגש ל-lsass, ומאיזה מחשב?"
+    },
+    {
+     "a": "svc-backup (שורה 31893). הכניסה הגיעה מהמחשב הנגוע, ולא משרת הגיבוי כמו הכניסות האחרות.",
+     "q": "באיזה חשבון נכנסו ל-Domain Controller, ולמה הכניסה חשודה?"
+    },
+    {
+     "a": "9 מחשבים (שורות 31931 עד 34231). אין בלוג תיעוד של ההתקנה עצמה.",
+     "q": "על כמה מחשבים ניסו להתקין את הקובץ מה-DC? האם יש הוכחה שזה הצליח?"
+    },
+    {
+     "a": "FILE-SRV-02 שלח כ-6.66GB (שורה 39605). הלוג לא מראה מה נשלח.",
+     "q": "איזה שרת שלח כמות חריגה של מידע, וכמה?"
+    }
+   ],
+   "size": "6.6MB",
+   "sol": "lab/MDR.xlsx",
+   "solName": "MDR.xlsx",
+   "note": "זה לוג של תרגיל. אל תיכנסו לכתובות ולדומיינים שמופיעים בו. יש בו גם שתי שורות שמנסות לתת הוראות לכלי AI, אז אם אתם נעזרים בכלי כזה, קחו את זה בחשבון."
+  },
+  "skills": {
+   "items": [
+    [
+     "Log Analysis ו-Triage",
+     "צמצמתי 50,046 שורות ל-8 Leads בעזרת grep, awk ו-Regex ב-Git Bash."
+    ],
+    [
+     "קורלציה בין מקורות",
+     "הצלבתי Firewall, שער מייל, DNS ואירועי Windows, וקישרתי התראות ל-CVE ולגרסאות פגיעות."
+    ],
+    [
+     "Endpoint Investigation",
+     "שחזרתי שרשרת הדבקה: Side-Loading, Process Injection, C2 ו-Persistence."
+    ],
+    [
+     "זיהוי אנומליות",
+     "השתמשתי ב-Baseline וב-Frequency Analysis כדי לבודד אירוע אחד מתוך 1,079."
+    ],
+    [
+     "טיפול ב-False Positives",
+     "פסלתי אירועים לא קשורים עם נימוק, ושמרתי שירותים לגיטימיים מחוץ ל-IOC."
+    ],
+    [
+     "תיעוד ודיווח",
+     "בניתי ציר זמן ממופה ל-MITRE ATT&CK ורשימת IOC, עם הפרדה בין ממצא לחשד."
+    ]
+   ],
+   "mitre": [
+    [
+     "T1190",
+     "ניצול שירות חשוף"
+    ],
+    [
+     "T1601.002",
+     "Downgrade, לא הוכח כזדוני"
+    ],
+    [
+     "T1566.002",
+     "קישור פישינג"
+    ],
+    [
+     "T1204.002",
+     "הרצת קובץ זדוני"
+    ],
+    [
+     "T1574.001",
+     "טעינת DLL זדוני"
+    ],
+    [
+     "T1055",
+     "הזרקת קוד"
+    ],
+    [
+     "T1071.005",
+     "תקשורת שליטה ב-MQTT"
+    ],
+    [
+     "T1053.005",
+     "משימה מתוזמנת"
+    ],
+    [
+     "T1003.001",
+     "גישה ל-LSASS"
+    ],
+    [
+     "T1078.002",
+     "שימוש בחשבון דומיין"
+    ],
+    [
+     "T1047",
+     "הרצה דרך WMI"
+    ],
+    [
+     "T1567",
+     "חשד להוצאת מידע"
+    ]
+   ],
+   "note": "חלק מהטכניקות זוהו כניסיון או כחשד בלבד. הפירוט המלא נמצא בציר הזמן שבאקסל.",
+   "t": "מה עשיתי בחקירה הזאת"
+  },
+  "story": {
+   "nodes": [
+    {
+     "icon": "bad",
+     "id": "att",
+     "label": "התוקף",
+     "x": 240,
+     "y": 48
+    },
+    {
+     "icon": "mail",
+     "id": "mail",
+     "label": "מייל לעובדים",
+     "x": 80,
+     "y": 145
+    },
+    {
+     "icon": "wall",
+     "id": "fw",
+     "label": "Firewall",
+     "x": 400,
+     "y": 145
+    },
+    {
+     "icon": "pc",
+     "id": "ws1",
+     "label": "FIN-WS-07",
+     "x": 80,
+     "y": 262
+    },
+    {
+     "icon": "pc",
+     "id": "ws2",
+     "label": "FIN-WS-03",
+     "x": 240,
+     "y": 262
+    },
+    {
+     "icon": "key",
+     "id": "dc",
+     "label": "DC",
+     "x": 400,
+     "y": 262
+    },
+    {
+     "icon": "cloud",
+     "id": "out",
+     "label": "כתובת Outlook",
+     "x": 80,
+     "y": 385
+    },
+    {
+     "icon": "disk",
+     "id": "files",
+     "label": "שרת הקבצים",
+     "x": 240,
+     "y": 385
+    },
+    {
+     "icon": "many",
+     "id": "nine",
+     "label": "9 מחשבים",
+     "x": 400,
+     "y": 385
+    }
+   ],
+   "steps": [
+    {
+     "cmd": "wc -l incident.log\nshuf -n 20 incident.log\ngrep -nvE 'EventID=|PA-3220 TRAFFIC|proto=LDAP| GET | A\\? ' incident.log",
+     "drop": "סיננתי החוצה חמישה מקורות עם נפח גבוה, כי ה-**Signal-to-Noise** בהם נמוך. **לא ויתרתי עליהם**: בהמשך חזרתי אליהם לצורך קורלציה, ורוב הראיות נמצאו דווקא שם.",
+     "funnel": [
+      [
+       "כל הלוג",
+       50046
+      ],
+      [
+       "בלי אירועי Windows (EventID)",
+       32519
+      ],
+      [
+       "בלי תעבורת Firewall רגילה",
+       20015
+      ],
+      [
+       "בלי LDAP",
+       12515
+      ],
+      [
+       "בלי גלישה",
+       7510
+      ],
+      [
+       "בלי DNS",
+       8
+      ]
+     ],
+     "how": "דגמתי שורות אקראיות כדי לזהות את מקורות המידע (Data Sources). אחר כך סיננתי מקור אחרי מקור בעזרת Regex, ובדקתי בכל פעם מה נשאר.",
+     "t": "לוג אחד, 50,046 שורות",
+     "time": "11 ו-12.8.2026",
+     "x": "קיבלתי לוג מאוחד של יומיים מהרשת של Meridian, וידעתי רק שהיה שם אירוע אבטחה. הוא כולל אירועי Windows, תעבורת Firewall, שאילתות DNS ו-LDAP, גלישה ומיילים.\nהתחלתי ב-**Log Triage**: קודם להבין מהו הרעש הרגיל של הרשת, ורק אז לחפש **אנומליות**."
+    },
+    {
+     "drop": "**סריקת Tenable:** False Positive. זה סורק חולשות פנימי, תחת כלל שמאשר אותו.\n**שתי הערות ב-SIEM:** ניסיון Prompt Injection, טקסט שנועד להשפיע על כלי AI שמנתחים את הלוג. לא מדובר בפעילות ברשת.\n**ה-Downgrade של ה-Firewall:** בוצע מכתובת פנימית, אז לא פסלתי ולא קבעתי. השארתי אותו לבדיקה מול ניסיון ה-Exploit.",
+     "how": "עברתי על כל שורה ובדקתי מקור, חשבון, פעולה והקשר. כל מה שלא היה לו הסבר תפעולי נשאר כ-Lead להמשך החקירה.",
+     "log": "7582: 2026-08-11 09:42:17 PA-3220 system general admin=svc-netops type=SOFTWARE event=install version=10.2.4 prev-version=11.1.2-h3 client=CLI src=10.20.0.55 result=success desc=\"PAN-OS downgrade completed; device rebooted\"\n\n8032: 2026-08-11 09:58:03 PA-3220 config admin=svc-netops client=Web src=10.20.0.55 cmd=commit result=success desc=\"running config committed post-downgrade\"\n\n25587: 2026-08-12 02:14:38 PA-3220 THREAT vulnerability from=untrust src=45.155.205.233 dst=203.0.113.10 dport=443 rule=\"GP-Portal-Inbound\" threatid=\"PAN-OS GlobalProtect OS Command Injection Vulnerability(95187)\" severity=critical url=\"/ssl-vpn/hipreport.esp\" misc=\"SESSID cookie shell metacharacters\" action=alert\n\n25588: 2026-08-12 02:14:41 PA-3220 THREAT vulnerability from=untrust src=45.155.205.233 dst=203.0.113.10 dport=443 threatid=\"PAN-OS GlobalProtect OS Command Injection Vulnerability(95189)\" url=\"/ssl-vpn/hipreport.esp\" misc=\"file write to /var/appweb/sslvpndocs/\" action=alert\n\n28314: 2026-08-12 07:05:44 MAIL-GW from=it-support@meridian-it.net subject=\"[Action Required] GlobalProtect VPN security update - install by EOD\" recipients=all-staff@meridian.local(312) spf=fail dkim=none dmarc=fail link=\"https://vpn-globalprotect-meridian.com/portal/\" disposition=DELIVERED rule=\"inbound-default\"",
+     "on": [
+      "fw",
+      "mail"
+     ],
+     "t": "שמונה שורות, חמש מהן מעניינות",
+     "time": "נקודת הפתיחה",
+     "x": "חמש שורות היו **Leads** אמיתיים: שתיים על Downgrade של ה-Firewall יום קודם, שתיים על ניסיון Exploit, ואחת על מייל חשוד.\nמכאן יצאו שתי השערות לגבי ה-**Initial Access**: ניצול שירות חשוף לאינטרנט, או Phishing."
+    },
+    {
+     "ask": {
+      "o": [
+       "חסם את הניסיון",
+       "רק שלח התראה",
+       "ניתק את הרשת"
+      ],
+      "ok": 1,
+      "q": "מה לדעתכם ה-Firewall עשה?",
+      "why": "הפעולה שנרשמה היא alert: התראה בלי חסימה. מהלוג אי אפשר לדעת אם הניסיון הצליח."
+     },
+     "cmd": "grep -nF '45.155.205.233' incident.log",
+     "drop": "כמה דקות אחר כך הסתיים Session מאושר מאותה כתובת. זה מחשיד, אבל Session מאושר לא מוכיח **Successful Exploitation**, ולכן לא קבעתי שהייתה פריצה.",
+     "edges": [
+      [
+       "att",
+       "fw"
+      ]
+     ],
+     "how": "ניתחתי את שתי ההתראות. בראשונה הופיעו תווי Shell בתוך ה-Cookie בשם SESSID, ובשנייה, שלוש שניות אחריה, כתיבת קובץ לתיקייה ב-Firewall. משם עשיתי **Pivot** על כתובת המקור בכל הלוג.",
+     "log": "25587: 2026-08-12 02:14:38 PA-3220 THREAT vulnerability from=untrust src=45.155.205.233 dst=203.0.113.10 dport=443 rule=\"GP-Portal-Inbound\" threatid=\"PAN-OS GlobalProtect OS Command Injection Vulnerability(95187)\" severity=critical url=\"/ssl-vpn/hipreport.esp\" misc=\"SESSID cookie shell metacharacters\" action=alert",
+     "on": [
+      "att",
+      "fw"
+     ],
+     "t": "בלילה ניסו לפרוץ את ה-Firewall",
+     "time": "12 באוגוסט, 02:14",
+     "x": "מכתובת חיצונית אחת ניסו לבצע **OS Command Injection** דרך פורטל ה-GlobalProtect, שירות ה-VPN שחשוף לאינטרנט. ה-Firewall זיהה את הניסיון וסיווג אותו כ-Critical."
+    },
+    {
+     "cmd": "grep -nE 'PA-3220 (system|config)' incident.log\ngrep -nE '95187|95189' incident.log",
+     "drop": "הסמיכות בזמן והמעבר לגרסה פגיעה מחזקים את החשד ל-**Defense Evasion**, אבל לא מוכיחים כוונה. ייתכן שמדובר בטעות תפעולית.\nהצעד הבא היה לברר מי הפעיל את החשבון `svc-netops`, ואם יש אישור לשינוי הזה (Change Request).",
+     "how": "לקחתי את מספרי ה-Threat ID מההתראות, 95187 ו-95189, וקישרתי אותם ל-CVE. אחר כך השוויתי את שתי הגרסאות מהלוג לרשימת הגרסאות המתוקנות ב[הודעה הרשמית של Palo Alto](https://security.paloaltonetworks.com/CVE-2024-3400).",
+     "log": "7582: 2026-08-11 09:42:17 PA-3220 system general admin=svc-netops type=SOFTWARE event=install version=10.2.4 prev-version=11.1.2-h3 client=CLI src=10.20.0.55 result=success desc=\"PAN-OS downgrade completed; device rebooted\"\n\n8032: 2026-08-11 09:58:03 PA-3220 config admin=svc-netops client=Web src=10.20.0.55 cmd=commit result=success desc=\"running config committed post-downgrade\"\n\n25588: 2026-08-12 02:14:41 PA-3220 THREAT vulnerability from=untrust src=45.155.205.233 dst=203.0.113.10 dport=443 threatid=\"PAN-OS GlobalProtect OS Command Injection Vulnerability(95189)\" url=\"/ssl-vpn/hipreport.esp\" misc=\"file write to /var/appweb/sslvpndocs/\" action=alert",
+     "on": [
+      "fw"
+     ],
+     "t": "ה-Firewall הוחזר לגרסה פגיעה",
+     "time": "יום קודם, 09:42",
+     "x": "חזרתי ל-Downgrade מהיום הקודם ובדקתי מה השתנה. ה-Firewall ירד מגרסה `11.1.2-h3` לגרסה `10.2.4`, כ-16 שעות לפני ניסיון ה-Exploit.\nההתראות מתאימות ל-**CVE-2024-3400**, חולשה קריטית ב-GlobalProtect עם ציון CVSS 10. בגרסה הקודמת היא כבר תוקנה. ב-`10.2.4`, בלי ה-Hotfix המתאים, **היא עדיין פתוחה**."
+    },
+    {
+     "cmd": "grep -nF 'vpn-globalprotect-meridian.com' incident.log",
+     "drop": "בלוג יש הרבה התקנות לגיטימיות של GlobalProtect: חתומות ומופצות דרך ccmexec.exe, רכיב ניהול של Microsoft. הן ה-**Baseline**, ולכן חיפשתי את הדומיין ואת שם הקובץ המדויק ולא את שם המוצר.",
+     "edges": [
+      [
+       "att",
+       "mail"
+      ]
+     ],
+     "how": "ניתחתי את נתוני האימות של המייל: SPF ו-DMARC נכשלו, ו-DKIM לא היה קיים. השולח השתמש ב-**Lookalike Domain**, דומיין שנראה דומה לזה של הארגון. את הדומיין שבקישור לקחתי כ-IOC להמשך.",
+     "log": "28314: 2026-08-12 07:05:44 MAIL-GW from=it-support@meridian-it.net subject=\"[Action Required] GlobalProtect VPN security update - install by EOD\" recipients=all-staff@meridian.local(312) spf=fail dkim=none dmarc=fail link=\"https://vpn-globalprotect-meridian.com/portal/\" disposition=DELIVERED rule=\"inbound-default\"",
+     "on": [
+      "att",
+      "mail"
+     ],
+     "t": "בבוקר הגיע מייל לכולם",
+     "time": "07:05",
+     "x": "כמה שעות אחר כך נשלח קמפיין **Phishing** ל-312 נמענים, עם Pretext מוכר ודחוף: \"עדכון אבטחה ל-VPN, להתקין עד סוף היום\".\nהמייל נכשל באימות השולח, ובכל זאת סומן כ-Delivered. גם כאן הופיע השם GlobalProtect."
+    },
+    {
+     "cmd": "grep -nF '45.155.205.233' incident.log\ngrep -nF 'vpn-globalprotect-meridian.com' incident.log",
+     "drop": "שם מוצר זהה בשני האירועים הוא אינדיקציה חלשה. כתובת IP זהה, באותו חלון זמן, היא ראיה חזקה בהרבה.",
+     "how": "עשיתי Pivot מהדומיין אל כתובת ה-IP, והשוויתי אותה לכתובת מהתראות ה-Firewall. כך הצלבתי שלושה מקורות בלתי תלויים: Firewall, שער המייל ו-DNS.",
+     "log": "28990: 2026-08-12 07:31:22 10.20.30.72 A? vpn-globalprotect-meridian.com -> 45.155.205.233",
+     "on": [
+      "att",
+      "fw",
+      "mail"
+     ],
+     "t": "אותה כתובת בשני המקומות",
+     "time": "07:31",
+     "x": "ביצעתי **קורלציה** בין שני האירועים, וה-DNS חיבר ביניהם: הדומיין מהמייל הוביל **בדיוק לכתובת** שתקפה את ה-Firewall.\nשתי ההשערות הפכו לקמפיין אחד, עם **תשתית תקיפה משותפת** (Shared Infrastructure)."
+    },
+    {
+     "ask": {
+      "o": [
+       "אחד",
+       "שניים",
+       "שלושה"
+      ],
+      "ok": 1,
+      "q": "אצל כמה מהם מצאתי שהקובץ גם הורץ?",
+      "why": "j.avraham ו-r.katz הריצו אותו. אצל m.dahan לא מצאתי הרצה."
+     },
+     "cmd": "grep -nF '10.20.30.72' incident.log | grep '2026-08-12 07:4'\ngrep -n 'GlobalProtect64.exe' incident.log",
+     "drop": "לתחנה הראשונה יש 317 שורות בלוג. צמצום לחלון הזמן הרלוונטי השאיר 12.\nאת m.dahan לא סיווגתי כ-Compromised: יש הורדה, אבל אין ראיה להרצה.",
+     "how": "לקחתי את זמן ההורדה כנקודת ציון, ובניתי סביבו ציר זמן ממוקד לתחנה הראשונה. אחר כך חיפשתי בכל הרשת יצירת תהליך (EventID 1) של אותו קובץ, והשוויתי את ה-SHA256.",
+     "log": "29078: 2026-08-12 07:33:51 user=j.avraham host=FIN-WS-07(10.20.30.72) GET https://vpn-globalprotect-meridian.com/download/GlobalProtect64.zip 200 application/zip bytes=4188160\n\n29081: 2026-08-12 07:33:58 user=m.dahan host=HR-WS-09(10.20.30.71) GET https://vpn-globalprotect-meridian.com/download/GlobalProtect64.zip 200 application/zip bytes=4188160\n\n29802: 2026-08-12 08:02:11 user=r.katz host=FIN-WS-03(10.20.30.19) GET https://vpn-globalprotect-meridian.com/download/GlobalProtect64.zip 200 application/zip bytes=4188160",
+     "on": [
+      "mail"
+     ],
+     "t": "שלושה עובדים הורידו את הקובץ",
+     "time": "07:33 עד 08:02",
+     "x": "שלושה עובדים הורידו את ה-Payload מהאתר המזויף. אבל הורדה היא לא **Execution**, אז לפני שקבעתי מה היקף האירוע (Scope), בדקתי כל תחנת קצה בנפרד."
+    },
+    {
+     "cmd": "grep -nF '185.220.101.101' incident.log",
+     "drop": "התהליך explorer.exe לגיטימי, ורק ההזרקה שתי שניות קודם הפכה את התעבורה שלו לזדונית.\nיש בלוג 1,406 אירועי 4698. התמקדתי במשימה שהשתמשה ב-**Masquerading**: היא התחזתה לרכיב של Windows והריצה קובץ מתוך ProgramData.",
+     "edges": [
+      [
+       "mail",
+       "ws1"
+      ],
+      [
+       "mail",
+       "ws2"
+      ],
+      [
+       "ws1",
+       "att",
+       62
+      ],
+      [
+       "ws2",
+       "att"
+      ]
+     ],
+     "hit": [
+      "ws1",
+      "ws2"
+     ],
+     "how": "שחזרתי את השרשרת לפי סדר האירועים: 1 ליצירת תהליך, 7 לטעינת DLL, 8 להזרקה, 3 לחיבור רשת ו-4698 למשימה מתוזמנת. אחר כך עשיתי Pivot על כתובת ה-C2, וכך זיהיתי תחנה נגועה שנייה. התקשורת עברה ב-**MQTT** בפורט 8883, פרוטוקול חריג לתחנת עבודה במחלקת כספים.",
+     "log": "29277: 2026-08-12 07:41:47 host=FIN-WS-07(10.20.30.72) EventID=8 SourceImage=GlobalProtect64.exe TargetImage=C:\\Windows\\explorer.exe StartFunction=0x0\n\n29279: 2026-08-12 07:41:49 PA-3220 TRAFFIC end from=trust src=10.20.30.72 dst=185.220.101.101 dport=8883 app=mqtt rule=\"Allow-Web\" action=allow bytes_sent=4218 bytes_received=1102\n\n29829: 2026-08-12 08:03:10 PA-3220 TRAFFIC end from=trust src=10.20.30.19 dst=185.220.101.101 dport=8883 app=mqtt rule=\"Allow-Web\" action=allow bytes_sent=3980 bytes_received=1044",
+     "on": [
+      "ws1",
+      "ws2",
+      "att"
+     ],
+     "t": "המחשבים התחילו לדבר עם התוקף",
+     "time": "07:41 ו-08:03",
+     "x": "תוך שניות נחשפה שרשרת הדבקה מלאה: קובץ חתום טען DLL לא חתום (**DLL Side-Loading**), ביצע **Process Injection** לתוך explorer.exe, והמחשב יצר קשר עם שרת **C2**.\nחצי דקה אחר כך הושגה **Persistence**, דרך Scheduled Task שרצה בכל כניסה."
+    },
+    {
+     "cmd": "grep 'TargetImage=lsass.exe' incident.log | grep -oE 'SourceImage=.* TargetImage' | sort | uniq -c | sort -n\ngrep -n 'TargetImage=lsass.exe' incident.log | grep -v 'cyserver.exe'",
+     "drop": "סיננתי את cyserver.exe, הרכיב של פתרון ה-**EDR**, שאחראי ל-1,078 מהגישות. נשאר אירוע אחד, מהתחנה הנגועה.",
+     "how": "השתמשתי ב-**Frequency Analysis**: ספרתי גישות לפי תהליך המקור, כדי שהחריג יבלוט. באירוע עצמו (EventID 10) ההרשאה הייתה 0x1410, שכוללת קריאת זיכרון, וה-CallTrace הופיע כ-UNKNOWN, מה שמתאים לקוד שהוזרק.",
+     "log": "31231: 2026-08-12 08:55:10 host=FIN-WS-07(10.20.30.72) EventID=10 SourceImage=C:\\Windows\\explorer.exe TargetImage=lsass.exe GrantedAccess=0x1410 CallTrace=\"UNKNOWN(...)\"",
+     "on": [
+      "ws1"
+     ],
+     "t": "פעם אחת מתוך 1,079",
+     "time": "08:55",
+     "x": "השלב הצפוי הבא היה **Credential Access**, אז בדקתי מי ניגש לזיכרון של lsass, התהליך שמחזיק פרטי הזדהות.\nתוכנת ההגנה ניגשה 1,078 פעמים, וזה ה-Baseline. **פעם אחת** ניגש אליו explorer.exe מהתחנה הנגועה. זה מתאים ל-**Credential Dumping**, אבל הלוג לא מוכיח שהסיסמאות אכן נגנבו."
+    },
+    {
+     "ask": {
+      "o": [
+       "הסיסמה הייתה שגויה",
+       "המחשב שממנו הגיעה",
+       "היא הייתה באמצע הלילה"
+      ],
+      "ok": 1,
+      "q": "מה הסגיר את הכניסה הזאת?",
+      "why": "היא הגיעה מהמחשב הנגוע. בשתי הכניסות האחרות שלו החשבון הגיע משרת הגיבוי."
+     },
+     "cmd": "grep -n 'EventID=4624' incident.log | grep 'SourceIp=10.20.30.72'\ngrep -n 'EventID=4624' incident.log | grep 'svc-backup'",
+     "drop": "מתוך 3,465 כניסות מוצלחות, 5 הגיעו מהתחנה הנגועה ו-3 היו של svc-backup. **החיתוך** בין שתי הרשימות השאיר כניסה אחת.",
+     "edges": [
+      [
+       "ws1",
+       "dc",
+       -72
+      ]
+     ],
+     "hit": [
+      "dc"
+     ],
+     "how": "בדקתי כניסות מוצלחות (EventID 4624, Logon Type 3) שמקורן בתחנה הנגועה, ואז השוויתי אותן להתנהגות הרגילה של החשבון. זה מתאים ל-**Valid Accounts**: שימוש בחשבון אמיתי במקום בנוזקה, שקשה יותר לזהות.",
+     "log": "31893: 2026-08-12 09:20:41 host=DC-SRV-01(10.20.5.10) EventID=4624 LogonType=3 Account=MERIDIAN\\svc-backup SourceIp=10.20.30.72\n\n25517: 2026-08-12 02:00:05 host=BKP-SRV-01(10.20.5.60) target=DC-SRV-01(10.20.5.10) EventID=4624 LogonType=3 Account=MERIDIAN\\svc-backup SourceIp=10.20.5.60",
+     "on": [
+      "ws1",
+      "dc"
+     ],
+     "t": "חשבון הגיבוי נכנס לשרת הכי חשוב",
+     "time": "09:20",
+     "x": "כ-25 דקות אחר כך זיהיתי **Lateral Movement**: החשבון svc-backup ביצע Network Logon ל-**Domain Controller**, השרת שמנהל את הזהויות וההרשאות ברשת.\nשימוש ב-**Service Account** לא תמיד מחשיד. הפעם כן."
+    },
+    {
+     "cmd": "grep -n 'host=DC-SRV-01' incident.log | grep 'svc-backup'\ngrep -n 'GlobalProtect64.msi' incident.log | grep -v 'wmic'",
+     "drop": "הסתרתי את פקודות ההפצה וחיפשתי Artifacts של ההתקנה בתחנות היעד. לא נשארה אף שורה. היעדר תיעוד לא מוכיח שההתקנה נכשלה, אבל גם לא מאפשר לקבוע שהצליחה.",
+     "edges": [
+      [
+       "dc",
+       "nine"
+      ],
+      [
+       "dc",
+       "files"
+      ]
+     ],
+     "how": "חיפשתי פעילות של svc-backup על ה-DC ומצאתי 9 פקודות WMIC, שהפנו לקובץ MSI בתיקייה משותפת על התחנה הנגועה. את כתובות ה-IP תרגמתי לשמות מחשבים, כדי למפות את ה-**Blast Radius** האפשרי.",
+     "log": "31931: 2026-08-12 09:22:08 host=DC-SRV-01(10.20.5.10) EventID=1 Image=wmic.exe CommandLine=\"wmic /node:10.20.30.19 process call create \\\"msiexec /i \\\\FIN-WS-07\\share$\\GlobalProtect64.msi /qn\\\"\" User=MERIDIAN\\svc-backup",
+     "on": [
+      "dc",
+      "nine",
+      "files"
+     ],
+     "t": "משם ניסו להתפשט",
+     "time": "09:22 עד 10:47",
+     "x": "מה-Domain Controller נשלחו פקודות **Remote Execution** ל-9 מחשבים, ובהם שרת הקבצים. התוקף השתמש ב-WMIC וב-msiexec, כלים מובנים של Windows. הגישה הזאת נקראת **Living off the Land**.\nלא מצאתי תיעוד שההתקנות הושלמו, ולכן אני מגדירה זאת כ**ניסיון** ולא כהצלחה."
+    },
+    {
+     "cmd": "grep -oE 'bytes(_sent)?=[0-9]+' incident.log | sort -t= -k2 -n | tail -n 5\ngrep -F -- '-> 52.96.44.180' incident.log | awk '{print $5}' | sort | uniq -c",
+     "drop": "340 שאילתות DNS מקשרות את הכתובת ל-outlook.office365.com. **לא הכנסתי אותה ל-IOC**: חסימה שלה הייתה פוגעת בפעילות העסקית ויוצרת False Positives. את ההעברה עצמה תיעדתי כחשד.",
+     "edges": [
+      [
+       "files",
+       "out"
+      ]
+     ],
+     "how": "ביצעתי ניתוח נפחים: מיינתי את כל התעבורה לפי גודל. ההעברה הזאת גדולה פי 1,500 ויותר מהבאה אחריה, **Outlier** ברור. אחר כך זיהיתי את היעד לפי רשומות ה-DNS בלוג.",
+     "log": "39605: 2026-08-12 14:10:00 PA-3220 TRAFFIC end from=trust src=10.20.5.22 dst=52.96.44.180 dport=443 app=ssl rule=\"Allow-M365\" action=allow bytes_sent=6656780112 bytes_received=284410",
+     "on": [
+      "files",
+      "out"
+     ],
+     "t": "ואז יצאו 6.66GB",
+     "time": "14:10",
+     "x": "חיפשתי סימנים ל-**Data Exfiltration** ומצאתי חריגה אחת: שרת הקבצים שלח כ-6.66GB ב-Session יחיד.\nהיעד הוא שירות לגיטימי של Microsoft 365. הנפח, התזמון והעובדה שהשרת היה יעד להפצה מתאימים ל-**Exfiltration Over Web Service**, אבל בלי תוכן התעבורה זה נשאר חשד."
+    },
+    {
+     "cmd": "grep -oE 'EventID=[0-9]+' incident.log | sort | uniq -c | sort -n\ngrep -oE 'Image=[A-Za-z0-9]+\\.exe CommandLine=' incident.log | sort | uniq -c | sort -n",
+     "drop": "**שתי כניסות כושלות (4625)** של s.mizrahi: רק שתיים, בהפרש של 11 שניות ומהתחנה של אותו עובד. זה לא דפוס של Brute Force.\n**הרצה של rundll32.exe:** זה LOLBin מוכר, אבל שורת הפקודה מפעילה את ממשק המדפסות. לא מצאתי קשר לתקיפה.",
+     "how": "השתמשתי ב-**Least Frequency Analysis**: ספרתי סוגי אירועים ותהליכים ומיינתי מהנדיר לנפוץ. בלוג גדול, פעילות של תוקף מסתתרת הרבה פעמים דווקא באירועים הבודדים.",
+     "log": "30058: 2026-08-12 08:11:03 host=FIN-WS-04(10.20.30.20) EventID=4625 Account=s.mizrahi Status=0xC000006A SourceIp=10.20.30.20\n\n30064: 2026-08-12 08:11:14 host=FIN-WS-04(10.20.30.20) EventID=4625 Account=s.mizrahi Status=0xC000006A SourceIp=10.20.30.20\n\n30550: 2026-08-12 08:30:00 host=IT-WS-01(10.20.30.12) EventID=1 Image=rundll32.exe CommandLine=\"rundll32.exe printui.dll,PrintUIEntry /in\" ParentImage=explorer.exe",
+     "on": [],
+     "t": "חזרתי למה שהסתרתי בהתחלה",
+     "time": "בדיקה אחרונה",
+     "x": "לפני הסיכום בדקתי את עצמי מול **Confirmation Bias**: האם פספסתי משהו שלא התאים לסיפור שבניתי?\nחזרתי למקורות שסיננתי וחיפשתי בהם אירועים נדירים. חלקם כבר היו חלק מהשרשרת, ושניים התבררו כלא קשורים."
+    },
+    {
+     "drop": "ברשימת ה-IOC נשארו 15 רשומות שיש להן ראיה בלוג. שירותים לגיטימיים ואירועים לא קשורים נשארו בחוץ.",
+     "how": "תיעדתי ציר זמן של 21 אירועים, עם הפניה לשורות בלוג ומיפוי ל-**MITRE ATT&CK**. כשמשהו לא הוכח, כתבתי את זה במפורש.",
+     "on": [
+      "ws1",
+      "ws2",
+      "dc"
+     ],
+     "t": "מה אני יודעת, ומה לא",
+     "time": "סוף החקירה",
+     "x": "**מבוסס על ראיות:** שתי תחנות נגועות, תקשורת עם שרת C2, וכניסה ל-Domain Controller עם Service Account מתחנה נגועה.\n**לא הוכח:** אם ה-Exploit על ה-Firewall הצליח, אם ה-Downgrade, שהחזיר את ה-Firewall לגרסה פגיעה, נעשה בכוונה, ומה היה במידע שיצא.\nההפרדה בין ממצא, הערכה וחשד קובעת איך צוות ה-**Incident Response** יפעל בהמשך."
+    }
+   ]
+  },
+  "sum": "חקירת תקיפה מקצה לקצה מתוך 50,046 שורות לוג: מ-Initial Access ועד חשד ל-Exfiltration, עם השיקולים שמאחורי כל החלטה.",
+  "text": "ב-12.8.2026 הותקפה הרשת של Meridian. בלילה ניסו לנצל חולשה ב-Firewall (שורה 25587), ובבוקר נשלח לכל העובדים מייל שהתחזה לעדכון VPN (שורה 28314). האתר שבמייל ישב על אותה כתובת שממנה תקפו את ה-Firewall (שורה 28990).\n\nשני עובדים הריצו את הקובץ מהאתר, והמחשבים שלהם התחברו לשרת של התוקף (שורות 29273, 29279, 29823, 29829). מאחד מהם הייתה גישה לזיכרון שבו נשמרים פרטי הזדהות (שורה 31231), ואחר כך נכנסו ממנו ל-Domain Controller עם חשבון הגיבוי (שורה 31893). משם ניסו להתקין את הקובץ ב-9 מחשבים נוספים (שורות 31931 עד 34231).\n\nבאותו יום ב-14:10 יצאו משרת הקבצים כ-6.66GB (שורה 39605). יש חשד לדליפת מידע, אבל לפי הלוג אי אפשר לדעת מה נשלח.\n\n## איך ניגשתי ללוג\n\nעבדתי בטרמינל, ב-Git Bash. הלוג מכיל 50,046 שורות מיומיים, 11 ו-12.8.2026. התחלתי מלהבין אילו סוגי שורות יש בו:\n\n```\nwc -l incident.log\nhead -n 20 incident.log\nshuf -n 20 incident.log\n```\n\nראיתי EventID, תעבורת Firewall, LDAP וגלישה. הסתרתי אותם כדי לראות מה עוד יש, וגיליתי גם DNS:\n\n```\ngrep -vE 'EventID=|PA-3220 TRAFFIC|proto=LDAP| GET ' incident.log | shuf -n 15\n```\n\nאחרי שהסתרתי את כל חמשת הסוגים נשארו 8 שורות, ומהן התחלתי:\n\n```\ngrep -nvE 'EventID=|PA-3220 TRAFFIC|proto=LDAP| GET | A\\? ' incident.log\n```\n\nשלוש מהן היו רעש: סריקת Tenable ושתי הערות של ה-SIEM שפונות לכלי AI. בשאר ראיתי הורדת גרסה של ה-Firewall (7582, 8032), ניסיון ניצול של GlobalProtect (25587, 25588) ומייל חשוד על עדכון VPN (28314).\n\n## הקשר בין ה-Firewall למייל\n\nGlobalProtect הופיע גם בניסיון הניצול וגם במייל, אז בדקתי אם יש ביניהם קשר:\n\n```\ngrep -nF '45.155.205.233' incident.log\ngrep -nF 'vpn-globalprotect-meridian.com' incident.log\n```\n\nהדומיין מהמייל מוביל לאותו IP שתקף את ה-Firewall (28990). שלושה עובדים הורידו משם קובץ: j.avraham (29078), m.dahan (29081) ו-r.katz (29802).\n\nכדי לדעת אם הקובץ גם הורץ, בדקתי מה קרה במחשב של j.avraham אחרי ההורדה:\n\n```\ngrep -nF '10.20.30.72' incident.log | grep '2026-08-12 07:4'\n```\n\nהוא הריץ את הקובץ ב-07:41:44. תוך שניות נטען DLL לא חתום (29274), הוזרק קוד ל-explorer.exe (29277) והמחשב התחבר ל-185.220.101.101 בפורט 8883 (29279). אחר כך נוצרה משימה מתוזמנת שמריצה קובץ בכל כניסה (29293).\n\nחיפשתי מחשבים נוספים עם אותם סימנים:\n\n```\ngrep -n 'GlobalProtect64.exe' incident.log\ngrep -nF '185.220.101.101' incident.log\n```\n\nגם r.katz הריץ את הקובץ, והמחשב שלו התחבר לאותו שרת. אצל m.dahan לא מצאתי הרצה.\n\n## סיסמאות והתפשטות\n\nבדקתי מי ניגש ל-lsass, שבו נשמרים פרטי הזדהות:\n\n```\ngrep 'TargetImage=lsass.exe' incident.log | grep -oE 'SourceImage=.* TargetImage' | sort | uniq -c | sort -n\ngrep -n 'TargetImage=lsass.exe' incident.log | grep -v 'cyserver.exe'\n```\n\nתוכנת ההגנה ניגשה 1,078 פעמים, ו-explorer.exe רק פעם אחת, מהמחשב הנגוע (31231). לכן בדקתי לאן נכנסו משם:\n\n```\ngrep -n 'EventID=4624' incident.log | grep 'SourceIp=10.20.30.72'\ngrep -n 'EventID=4624' incident.log | grep 'svc-backup'\ngrep -n 'host=DC-SRV-01' incident.log | grep 'svc-backup'\n```\n\nכ-25 דקות אחרי הגישה ל-lsass, החשבון svc-backup נכנס ל-DC מהמחשב הנגוע (31893). בשתי הכניסות האחרות שלו הוא הגיע משרת הגיבוי (24498, 25517). מה-DC נשלחו פקודות WMIC להתקנת הקובץ ב-9 מחשבים (31931, 31987, 32204, 32625, 33030, 33457, 33739, 33976, 34231).\n\nזיהיתי את שמות המחשבים, ובדקתי אם ההתקנה עצמה תועדה:\n\n```\ngrep -oE '[A-Z0-9-]+\\(10\\.20\\.(30\\.(19|44|61|88|12|150)|5\\.(22|31|40))\\)' incident.log | sort -u\ngrep -n 'GlobalProtect64.msi' incident.log | grep -v 'wmic'\n```\n\nלא מצאתי תיעוד של התקנה, ולכן אני מתייחסת לזה כניסיון בלבד.\n\n## הוצאת מידע\n\n```\ngrep -oE 'bytes(_sent)?=[0-9]+' incident.log | sort -t= -k2 -n | tail -n 5\ngrep -n 'bytes_sent=6656780112' incident.log\ngrep -F -- '-> 52.96.44.180' incident.log | awk '{print $5}' | sort | uniq -c\n```\n\nשרת הקבצים FILE-SRV-02, אחד היעדים של פקודות ה-WMIC, שלח כ-6.66GB ב-14:10 (39605). הכתובת שייכת ל-Outlook, אז לא הכנסתי אותה ל-IOC. הנפח והתזמון עדיין חשודים.\n\n## בדיקה אחרונה\n\nחזרתי לאירועים הנדירים שהסתרתי בהתחלה:\n\n```\ngrep -oE 'EventID=[0-9]+' incident.log | sort | uniq -c | sort -n\ngrep -n 'EventID=4625' incident.log\ngrep -oE 'Image=[A-Za-z0-9]+\\.exe CommandLine=' incident.log | sort | uniq -c | sort -n\ngrep -n 'Image=rundll32.exe' incident.log\n```\n\nמצאתי שתי סיסמאות שגויות של s.mizrahi (30058, 30064) ופעולת מדפסת (30550). לא ראיתי קשר לתקיפה.\n\n## מה לא הצלחתי להוכיח\n\nהלוג לא מראה אם הורדת הגרסה הייתה זדונית (7582), אם ניצול ה-Firewall הצליח (25587) או מה היה במידע שיצא (39605).",
+  "title": "חקירת אירוע MDR: יומיים בלוג אחד",
+  "topic": "MDR",
+  "video": "",
+  "id": "p-mdr-meridian"
+ }
+]
