@@ -2,28 +2,392 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>הדס חוקרת חולשות</title>
-<meta name="description" content="חקירת תקיפת סייבר מקצה לקצה מתוך 50,046 שורות לוג: מה בדקתי, מה סיננתי ולמה. אפשר גם להוריד את הלוג ולנסות לבד.">
-<meta property="og:type" content="website"><meta property="og:locale" content="he_IL">
-<meta property="og:title" content="הדס חוקרת חולשות: חקירת אירוע MDR"><meta property="og:description" content="חקירת תקיפת סייבר מקצה לקצה מתוך 50,046 שורות לוג: מה בדקתי, מה סיננתי ולמה. אפשר גם להוריד את הלוג ולנסות לבד.">
-<meta property="og:url" content="https://hadasdonat.github.io/security-research/"><meta property="og:image" content="https://hadasdonat.github.io/security-research/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="627">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#08312f">
+<title>הדס חוקרת ולומדת</title>
+<meta name="claude:search" content="A personal Hebrew blog about vulnerability research, dark with flowing teal contour lines, topic pills and illustrated cards. An About page introduces the author. A cut-out cartoon portrait of the author with a magnifying glass leads the page. Posts can open with a step-by-step interactive story and an animated attack map, followed by a hands-on exercise. Visitors read, search and filter posts by topic. The owner writes, previews, saves drafts, edits and publishes posts with code blocks and video links. Also known as a security research blog, write-up journal or hacker portfolio.">
+<meta name="description" content="בלוג מחקר אבטחה של הדס: חקירת אירוע MDR, רברסינג, ניתוח נוזקות ואבטחת AI. כל פרויקט שלב אחרי שלב, עם אפשרות לנסות לבד.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#08312f">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:title" content="הדס חוקרת ולומדת">
+<meta property="og:description" content="בלוג מחקר אבטחה: חקירת אירוע, רברסינג, ניתוח נוזקות ואבטחת AI. כל פרויקט שלב אחרי שלב.">
+<meta property="og:url" content="https://hadasdonat.github.io/security-research/">
+<meta property="og:image" content="https://hadasdonat.github.io/security-research/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<style>@font-face{font-family:Assistant;src:url(fonts/assistant-hebrew.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}@font-face{font-family:Assistant;src:url(fonts/assistant-latin.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* night palette in both themes: near-black ground, deep teal field, bright turquoise accent */
+:root{--bg:#0f1111;--deep:#07302f;--card:#181c1c;--pill:#2a2f2f;--aq:#22d3c5;--ink:#f3fbfa;--soft:#a9c0bd}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px;background:var(--bg)}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:17px/1.65 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.12;margin:0}
+.in{max-width:1240px;margin:auto;padding-inline:max(4vw,16px)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button,.btn{min-height:44px;border:1.5px solid #4a5d5b;background:none;color:var(--ink);border-radius:99px;padding:6px 22px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;transition:border-color .15s,background .15s}
+button:hover,.btn:hover{border-color:var(--aq)}
+.go{background:linear-gradient(90deg,#19b8ae,#2fe0d0);border-color:transparent;color:#032322;font-weight:700}
+:focus-visible{outline:3px solid var(--aq);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
+<style>
+#hero,#nav{position:relative}
+.sky{position:absolute;inset:0 0 auto;height:clamp(520px,74vh,640px);background:linear-gradient(#08312f,#0a2524 55%,var(--bg));overflow:hidden}
+.sky canvas{width:100%;height:100%;display:block}
+#nav .in{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:20px}
+#nav a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800;min-height:44px}
+#hero .in{text-align:center;padding-top:clamp(48px,9vh,96px)}
+#hero h1{font-size:clamp(46px,8vw,84px);line-height:1}
+#hero p{font-size:20px;max-width:40ch;margin:18px auto 26px}
+#hero input{max-width:460px;border-radius:99px;padding-inline:22px;background:#0b1c1bdd}
+#ft{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:34px}
+#ft button{background:var(--pill);border-color:transparent}
+#ft button:hover{border-color:#4a8a84}#ft [aria-pressed=true]{background:#0d2927;border-color:var(--aq)}
+#hero .in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center;text-align:start;padding-top:clamp(20px,4vh,48px)}
+#hero .intro{order:-1}#hero .me img{display:block;width:100%;height:auto;max-width:560px;margin-inline:auto}#hero .me{align-self:end}#hero .in{padding-bottom:0;row-gap:0}#hero .intro{padding-bottom:36px}#hero .in::after{content:"";grid-column:1/-1;height:3px;border-radius:3px;background:#1f8d86;}
+#hero h1{font-size:clamp(44px,6.6vw,82px)}#hero p{margin-inline:0}#ft{justify-content:flex-start}
+.sky{height:clamp(620px,90vh,820px)}
+#nav .links{display:flex;align-items:center;gap:clamp(14px,2.4vw,26px)}#nav .links a{color:inherit;text-decoration:none;font-size:18px;font-weight:600;min-height:44px;display:flex;align-items:center}#nav .links a[aria-current]{color:#5ff0e2}
+#about{max-width:900px;margin:auto}
+#about .lead{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:clamp(20px,4vw,44px);align-items:center}
+#about .lead img{width:100%;height:auto;border-radius:18px;border:2px solid #1f8d86}
+#about h1{font-size:clamp(40px,6vw,64px);margin-bottom:10px}#about .tag{color:#63ddd2;font-weight:700;font-size:18px}
+#about h2{font-size:clamp(26px,3.4vw,34px);margin:44px 0 10px;color:#5ff0e2}
+#about p{font-size:18px;margin:14px 0 0}#about .body-a p{margin:16px 0 0}
+#about .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px;margin-top:18px}
+#about .cards a{display:block;background:var(--card);border-radius:14px;padding:20px 22px;text-decoration:none;color:inherit;border:1.5px solid transparent;transition:border-color .15s}
+#about .cards a:hover{border-color:var(--aq)}#about .cards b{font-size:20px;display:block}#about .cards span{color:var(--soft);display:block;margin-top:6px}
+#about .me-list{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-wrap:wrap;gap:10px}#about .me-list li{background:var(--pill);border-radius:9px;padding:7px 15px;font-size:16px}
+.cm{max-width:820px;margin:40px auto 0;border-top:1px solid #2c3a39;padding-top:26px}
+.cm h2{font-size:clamp(25px,3.2vw,32px)}
+.cm .c{background:var(--card);border-radius:12px;padding:14px 18px;margin-top:12px}
+.cm .ch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cm .ch b{font-size:16px}.cm .ch time{font-size:14px;color:var(--soft)}
+.cm .ch .del{min-height:32px;padding:2px 12px;font-size:14px;margin-inline-start:auto;border-color:#ff8a7a;color:#ffb3a8}
+.cm .c p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cm form{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.cm input,.cm textarea{width:100%;border:1.5px solid #4a5d5b;border-radius:10px;background:var(--card);padding:10px 13px;min-height:46px}
+.cm textarea{min-height:110px;resize:vertical;line-height:1.5}.cm form button{align-self:flex-start}
+.cm .soft{color:var(--soft)}
+#about .contact{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}#about .blank{color:var(--soft);border:1.5px dashed #4a5d5b;border-radius:99px;padding:8px 18px;font-size:15px}
+@media(max-width:600px){#about .lead{grid-template-columns:minmax(0,1fr)}#about .lead img{max-width:230px}}
+
+@media(max-width:640px){#hero .in{grid-template-columns:minmax(0,1fr);gap:22px;text-align:center}#hero .intro{order:0}#hero .me img{max-width:290px}#hero .me{border-bottom:3px solid #1f8d86}#hero .in::after{display:none}#hero .in{row-gap:22px}#hero .intro{padding-bottom:0}#hero p{margin-inline:auto}#ft{justify-content:center}}
+</style>
 <div class="sky" aria-hidden="true"><canvas id="cv"></canvas></div>
-<nav id="nav"><div class="in"><a href="#posts"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 33V12M15 25C4 25 2 17 2 12C10 12 15 17 15 25ZM15 18C26 18 28 10 28 5C20 5 15 10 15 18Z" fill="#22d3c5" stroke="#0a2524" stroke-width="1.5"/><path d="M15 33V6" stroke="#fff" stroke-width="2"/></svg>הדס</a></div></nav>
-<header id="hero"><div class="in"><h1>הדס חוקרת חולשות</h1>
+<nav id="nav"><div class="in"><a href="#posts"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 33V12M15 25C4 25 2 17 2 12C10 12 15 17 15 25ZM15 18C26 18 28 10 28 5C20 5 15 10 15 18Z" fill="#22d3c5" stroke="#0a2524" stroke-width="1.5"/><path d="M15 33V6" stroke="#fff" stroke-width="2"/></svg>הדס</a><div class="links"><a href="#about" id="anav">עליי</a><a href="#posts">פוסטים</a><button id="new" class="go" hidden>פוסט חדש</button></div></div></nav>
+<header id="hero"><div class="in"><div class="me"><img src="img/hadas.webp" width="820" height="918" alt="איור של הדס מחזיקה זכוכית מגדלת"></div><div class="intro"><h1>הדס חוקרת ולומדת</h1>
 <p>יומן המחקר שלי: פרויקטים, באגים, ניסויים שהצליחו וגם כאלה שלא.</p>
 <input id="q" type="search" placeholder="חיפוש בפוסטים" aria-label="חיפוש בפוסטים">
-<div id="ft" role="group" aria-label="סינון לפי נושא"></div></div></header>
-<main class="in"><section id="posts"><div id="list"><p>טוענת פוסטים…</p></div></section><article id="post" hidden></article>
-<noscript><p>כדי לקרוא את הבלוג צריך להפעיל JavaScript בדפדפן.</p></noscript></main>
-<footer><div class="in"><b>הדס חוקרת חולשות</b><a href="#nav">חזרה למעלה</a></div></footer>
-<script src="app.js"></script>
+<div id="ft" role="group" aria-label="סינון לפי נושא"></div></div></div></header>
+
+<style>
+main{position:relative;padding-block:clamp(40px,6vw,76px);min-height:44vh}
+h2{font-size:clamp(32px,5vw,46px)}
+input,select,textarea{width:100%;min-height:48px;border:1.5px solid #4a5d5b;border-radius:12px;background:var(--card);padding:9px 14px}
+input::placeholder{color:var(--soft)}
+#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+#list>p,.empty{grid-column:1/-1}
+.row{background:var(--card);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column;border:1.5px solid transparent;transition:border-color .15s}
+.row:hover{border-color:var(--aq)}
+.row:first-child{grid-column:span 2}
+.row svg{display:block;width:100%;flex:1 0 230px;height:230px;background:#08312f}.row:first-child svg{flex-basis:330px}
+.row>img{display:block;width:100%;flex:1 0 230px;height:230px;object-fit:cover}.row:first-child>img{flex-basis:330px}
+.row div{padding:18px 22px 22px}.row h3{font-size:25px;margin:4px 0}.row:first-child h3{font-size:clamp(26px,3vw,34px)}
+.row p{margin:6px 0 0;color:var(--soft)}
+.row small,.meta{font-size:15px;font-weight:600;color:#63ddd2}
+@media(max-width:860px){#list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#list{grid-template-columns:minmax(0,1fr)}.row:first-child{grid-column:auto}.row svg,.row:first-child svg,.row>img,.row:first-child>img{flex-basis:190px}}
+.empty{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;background:var(--card);border-radius:16px;overflow:hidden}
+.empty svg{width:100%;height:100%;min-height:280px;background:#08312f}
+.empty div{padding:clamp(24px,4vw,48px)}.empty h3{font-size:clamp(28px,4vw,40px)}.empty p{margin:12px 0 0;color:var(--soft)}
+@media(max-width:600px){.empty{grid-template-columns:minmax(0,1fr)}.empty svg{min-height:0;height:190px}}
+#drafts{background:var(--deep);border-radius:16px;padding:18px 22px;margin-bottom:26px}#drafts h3{font-size:21px}
+#drafts button{margin:10px 0 0 8px;text-align:start}
+.note{min-height:1.6em;margin:10px 0;font-weight:600}
+</style>
+<main class="in">
+<section id="posts">
+<div id="drafts" hidden><h3>טיוטות, רק את רואה</h3><div id="dlist"></div></div>
+<div id="list"><p>טוענת פוסטים…</p></div>
+<p class="note" id="late" role="status"></p>
+</section>
+
+<style>
+article,#ed{max-width:820px;margin:auto}
+.cover,.body img{display:block;max-width:100%;height:auto;border-radius:16px}.cover{width:100%;max-height:480px;object-fit:cover;margin-top:24px}.body figure{margin:22px 0}.body figcaption{font-size:15px;color:var(--soft);margin-top:6px}
+#pic{display:flex;flex-wrap:wrap;gap:12px;align-items:center}#thumb{width:150px;height:96px;object-fit:cover;border-radius:10px}
+article h1{font-size:clamp(34px,6vw,56px);margin:22px 0 8px}
+.body{margin-top:26px;overflow-wrap:anywhere}.body h2{font-size:29px;margin:36px 0 8px}.body h3{font-size:23px;margin:28px 0 6px}
+.body pre{direction:ltr;text-align:left;background:#061f1e;color:#c9fff8;border:1px solid #17504c;padding:18px;border-radius:10px;overflow-x:auto;font-size:15px;line-height:1.55;overflow-wrap:normal}
+code{font-family:ui-monospace,Menlo,Consolas,monospace}.body :not(pre)>code{direction:ltr;unicode-bidi:isolate;background:#12403d;padding:2px 6px;border-radius:4px;font-size:.9em}
+.body a{color:#4fe6d8}.body blockquote{margin:18px 0;padding:14px 20px;background:#12403d;border-radius:10px}
+article.wide{max-width:1060px}
+.story{margin-top:26px;background:var(--card);border-radius:18px;overflow:hidden}
+.story .scene{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.story svg{display:block;width:100%;background:#082b29;align-self:stretch;height:100%}
+.say{padding:clamp(20px,3vw,34px);min-height:430px}.say:only-child{grid-column:1/-1;min-height:260px}
+.say h2{font-size:clamp(27px,3.4vw,36px)}.say time{color:#63ddd2;font-weight:700;font-size:16px;display:block;margin-bottom:6px;min-height:26px}.say p{margin:14px 0 0;font-size:18px}
+.say details{margin-top:18px}.say summary{cursor:pointer;color:#63ddd2;font-weight:600;min-height:32px}.say pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:#061f1e;color:#c9fff8;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.5;margin:8px 0 0}
+.ask{margin-top:18px}.ask b{display:block;margin-bottom:10px}.ask div{display:flex;flex-wrap:wrap;gap:8px}.ask .yes{background:#0f5a54;border-color:var(--aq)}.ask .no{border-color:#ff8a7a;color:#ffb3a8}
+.steps{display:flex;padding:0 clamp(14px,2vw,24px);gap:5px}.steps button{flex:1;padding:0;border:0;border-radius:4px;min-height:44px;display:flex}.steps button::before{content:"";flex:1;height:6px;border-radius:9px;background:#3a4847}.steps .past::before{background:#1c857e}.steps [aria-current]::before{background:var(--aq);height:10px}
+.walk{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px clamp(14px,2vw,24px) 22px}.walk span{color:var(--soft);font-weight:600}
+.edge{fill:none;stroke:#2a7d77;stroke-width:2.5}.edge.now{stroke:#5ff0e2;stroke-width:4;stroke-dasharray:9 8;animation:run 1s linear infinite}@keyframes run{to{stroke-dashoffset:-17}}
+.node circle{fill:#0b3b38;stroke:#2f6f6a;stroke-width:2.5}.node path{fill:none;stroke:#8fbdb8;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.node text{fill:#b9d3d0;font:700 18px Assistant,Arial,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#082b29;stroke-width:6px}
+.node.now circle{stroke:#5ff0e2;stroke-width:4;fill:#0f5a54}.node.now path{stroke:#fff}.node.now text{fill:#fff}.node.hit circle{fill:#7d2a24;stroke:#ff8a7a}.node.hit path{stroke:#fff}
+.key{fill:#ffb3a8;font:600 16px Assistant,Arial,sans-serif;text-anchor:middle}
+.work{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px 34px;background:#0b1f1e;padding:clamp(20px,3vw,30px) clamp(20px,3vw,34px)}.work>div:only-child{grid-column:1/-1}
+.work h3,.skills h3{font-size:20px;color:#63ddd2}.work p{margin:8px 0 0}.work pre{direction:ltr;text-align:left;overflow-x:auto;background:#061413;color:#c9fff8;border:1px solid #17504c;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.6;margin:12px 0 0}
+.shot{background:#0b1f1e;padding:14px clamp(20px,3vw,34px);border-top:1px solid #17403c}.shot summary{cursor:pointer;color:#63ddd2;font-weight:600;min-height:32px}.shot div{overflow-x:auto;direction:ltr;border-radius:10px;margin-top:8px}.shot img{display:block;max-width:none;width:max(100%,860px)}
+.pane{background:#082b29;padding:clamp(14px,2.4vw,28px);display:flex;align-items:center;justify-content:center}.pane img{display:block;max-width:100%;max-height:560px;border-radius:8px}.pane pre{margin:0;direction:ltr;text-align:left;max-width:100%;overflow-x:auto;color:#8ff5ea;font:600 clamp(14px,1.5vw,18px)/1.55 ui-monospace,Menlo,Consolas,monospace}
+.fun{background:#082b29;padding:clamp(20px,3vw,32px);display:flex;flex-direction:column;justify-content:center;gap:13px}.fun div{font-weight:600}.fun span{display:flex;justify-content:space-between;gap:10px}.fun b{font-variant-numeric:tabular-nums}.fun i{display:block;height:15px;min-width:5px;border-radius:5px;background:#22877f;margin-top:4px}.fun div:last-child b{font-size:34px;line-height:1;color:#5ff0e2}.fun div:last-child i{background:#5ff0e2}
+.say p code,.work p code{direction:ltr;unicode-bidi:isolate;white-space:nowrap;background:#12403d;padding:1px 6px;border-radius:4px;font-size:.88em}.work a,.say a{color:#5ff0e2}
+.skills{margin-top:34px}.skills h2{font-size:clamp(27px,3.4vw,36px)}.skills dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 36px;margin:20px 0 0}.skills dt{font-size:20px;font-weight:700}.skills dd{margin:4px 0 0;color:var(--soft)}
+.skills ul{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:9px}.skills li{background:var(--pill);border-radius:9px;padding:6px 13px;font-size:15px}.skills li bdi{color:#63ddd2;font-weight:700}
+.try{display:flex;width:100%;justify-content:center;min-height:64px;font-size:21px;margin-top:26px}
+@media(max-width:760px){.story .scene,.work{grid-template-columns:minmax(0,1fr)}.say{min-height:0}}
+.lab{background:var(--deep);border-radius:16px;padding:clamp(20px,4vw,32px);margin-top:28px}.lab h2{font-size:30px}.lab h3{font-size:20px;margin-top:26px}.lab p{margin:10px 0 0}
+.lab pre{direction:ltr;text-align:left;background:#061f1e;color:#c9fff8;border:1px solid #17504c;padding:14px 18px;border-radius:10px;font-size:15px;margin:12px 0 0}
+.lab ol{padding-inline-start:24px;margin:10px 0 0}.lab li{padding:6px 0}.lab summary,.sol>summary{cursor:pointer;font-weight:600;color:#63ddd2;min-height:32px}
+.sol{margin-top:28px;border:1.5px solid #4a5d5b;border-radius:16px;padding:16px clamp(16px,3vw,28px)}.sol>summary{font-size:21px;font-weight:700;min-height:40px;display:list-item}.sol .body{margin-top:8px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+</style>
+<section id="about" hidden></section>
+<article id="post" hidden></article>
+
+<style>
+#ed label{display:block;font-weight:700;margin:16px 0 5px}
+#ed textarea{min-height:360px;resize:vertical;line-height:1.6}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.bar button{padding-inline:13px}
+#prev{background:var(--card);border-radius:12px;padding:6px 22px 20px}
+.warn{background:#12403d;border-radius:10px;padding:14px 18px;margin-top:20px;font-size:16px}
+</style>
+<form id="ed" hidden autocomplete="off">
+<h2 id="edh">פוסט חדש</h2>
+<label for="title">כותרת</label><input id="title" maxlength="140" dir="auto">
+<div class="two"><div><label for="topic">נושא</label><input id="topic" list="tl" maxlength="40" dir="auto" placeholder="לבחור או לכתוב נושא חדש"><datalist id="tl"></datalist></div><div><label for="date">תאריך</label><input id="date" type="date"></div></div>
+<label for="sum">תקציר קצר</label><input id="sum" maxlength="240" dir="auto">
+<label for="video">קישור לסרטון, אם יש</label><input id="video" type="url" dir="ltr" placeholder="https://">
+<label for="steps">הסבר אינטראקטיבי, אם רוצים</label><p style="margin:0 0 8px;color:var(--soft)">כל שלב מתחיל ב-## ואחריו כותרת. הטקסט שמתחת יופיע כשהקוראים מגיעים לשלב. שורה שמתחילה ב-"&gt; איך בדקתי:" או ב-"&gt; מה סיננתי:" תופיע באזור נפרד.</p><textarea id="steps" dir="auto" style="min-height:200px" placeholder="## איך הכול התחיל"></textarea>
+<div id="picbox"><label for="cover">תמונה ראשית לפוסט</label><div id="pic"><img id="thumb" alt="התמונה שנבחרה" hidden><button type="button" id="addc">בחירת תמונה</button><button type="button" id="rmc" hidden>הסרת התמונה</button></div><input type="file" id="cover" accept="image/png,image/jpeg,image/webp,image/gif" hidden><input type="file" id="inimg" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="תמונה בתוך הטקסט" hidden></div>
+<label for="text">תוכן</label>
+<div class="bar" id="bar"><button type="button" data-w="## |">כותרת</button><button type="button" data-w="**|**">מודגש</button><button type="button" data-w="- |">רשימה</button><button type="button" data-w="`|`">קוד בשורה</button><button type="button" data-w="```&#10;|&#10;```">בלוק קוד</button><button type="button" id="addi">תמונה בטקסט</button><button type="button" id="tpl">תבנית למחקר</button></div>
+<textarea id="text" dir="auto"></textarea>
+<div id="prev" class="body" hidden></div>
+<p class="warn">חולשה אמיתית שמצאת? כדאי לפרסם רק אחרי שדיווחת למפתחים ויש תיקון. ולבדוק שאין בפוסט או בצילומי המסך סיסמאות, מפתחות או פרטים של אחרים.</p>
+<div class="acts"><button type="submit" class="go" id="pub">פרסום</button><button type="button" id="save">שמירת טיוטה</button><button type="button" id="pv">תצוגה מקדימה</button><button type="button" id="del">מחיקה</button><button type="button" id="cancel">סגירה</button></div>
+<p class="note" id="msg" role="status"></p>
+</form>
+</main>
+<style>footer{background:var(--deep);padding-block:30px}footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}footer b{font-size:22px;font-weight:800}footer a{color:inherit}</style>
+<footer><div class="in"><b>הדס חוקרת ולומדת</b><a href="#nav">חזרה למעלה</a></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TOPICS=['Web','Reversing','Fuzzing','ניתוח CVE','CTF','IoT וקושחה','כלים שבניתי','יומן למידה'];
+const F=['title','topic','date','sum','video','text'],KEY='hadas-editor';
+const TPL='## מה חקרתי\n\n\n## למה זה עניין אותי\n\n\n## איך ניגשתי לזה\n\n\n## מה מצאתי\n\n```\n\n```\n\n## מה למדתי\n\n\n## מה הלאה\n\n';
+let db=null,owner=false,posts=[],drafts=[],state='load',ed=null,busy=false,sure=false;
+const opts=a=>a.map(t=>`<option>${esc(t)}</option>`).join('');
+let topic='';
+let shown=null;
+const pills=()=>{const used=[...new Set(posts.map(p=>p.topic).filter(Boolean))],k=JSON.stringify(used);if(k===shown)return;shown=k;if(!used.includes(topic))topic='';
+ $('tl').innerHTML=opts([...new Set([...used,...TOPICS])]);$('ft').hidden=!used.length;
+ $('ft').innerHTML=['',...used].map(t=>`<button data-t="${esc(t)}" aria-pressed="${t===topic}">${esc(t||'הכל')}</button>`).join('')};pills();
+const ICON={
+'ניתוח נוזקות':'<ellipse cx="200" cy="120" rx="38" ry="48"/><path d="M200 72v96M176 80c2-34 46-34 48 0M182 52l-14-16M218 52l14-16M164 104l-32-16M162 124h-36M168 146l-28 20M236 104l32-16M238 124h36M232 146l28 20"/>',
+'MDR':'<path d="M112 62h112M112 88h70M112 114h56M112 140h64"/><circle cx="232" cy="116" r="34"/><path d="M257 141l28 28M218 116l10 10 18-20"/>',
+'Web':'<rect x="120" y="50" width="160" height="112" rx="9"/><path d="M120 78H280M134 64h.1M146 64h.1M158 64h.1M184 104l-18 17 18 17M216 104l18 17-18 17"/>',
+'Reversing':'<rect x="172" y="40" width="56" height="30" rx="5"/><rect x="112" y="96" width="56" height="30" rx="5"/><rect x="232" y="96" width="56" height="30" rx="5"/><rect x="172" y="150" width="56" height="30" rx="5"/><path d="M186 70L148 96M214 70L252 96M148 126L186 150M252 126L214 150"/>',
+'Fuzzing':'<path d="M90 110h34l10-34 14 72 15-98 16 122 15-84 13 48 12-26h91"/>',
+'ניתוח CVE':'<ellipse cx="200" cy="120" rx="38" ry="48"/><path d="M200 72v96M176 80c2-34 46-34 48 0M182 52l-14-16M218 52l14-16M164 104l-32-16M162 124h-36M168 146l-28 20M236 104l32-16M238 124h36M232 146l28 20"/>',
+'CTF':'<path d="M156 182V42M156 50c32-18 54 18 96 0v66c-42 18-64-18-96 0"/>',
+'IoT וקושחה':'<rect x="118" y="116" width="164" height="50" rx="9"/><path d="M146 116V62M254 116V62M142 142h.1M160 142h.1M178 142h.1M216 142h42M180 84c12-12 28-12 40 0M166 68c20-20 48-20 68 0"/>',
+'כלים שבניתי':'<rect x="114" y="46" width="172" height="122" rx="9"/><path d="M140 82l22 20-22 20M176 126h42"/>',
+'יומן למידה':'<path d="M200 66c-20-16-54-18-82-12v106c28-6 62-4 82 12 20-16 54-18 82-12V54c-28-6-62-4-82 12ZM200 66v106M140 84c14-2 28 0 38 4M140 108c14-2 28 0 38 4M222 88c10-4 24-6 38-4M222 112c10-4 24-6 38-4"/>'};
+const art=(t,seed)=>{let n=0;for(const c of String(seed))n=(n*31+c.charCodeAt(0))%997;let g='';
+ for(let i=0;i<11;i++){let d='';for(let x=-20;x<=420;x+=20)d+=(d?'L':'M')+x+' '+(i*24-10+Math.sin(x/62+n+i*.35)*16+Math.sin(x/27+n*2-i*.5)*7).toFixed(1);g+=`<path d="${d}" stroke-width="${i%4?1:2.2}"/>`}
+ return `<svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#1b8780" opacity=".7" stroke-linejoin="round">${g}</g><circle cx="200" cy="110" r="98" fill="#062524" opacity=".88"/><g fill="none" stroke="#5ff0e2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${Object.hasOwn(ICON,t)?ICON[t]:ICON['יומן למידה']}</g></svg>`};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nice=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('he-IL',{day:'numeric',month:'long',year:'numeric'}):''};
+const inl=s=>s.split(/(`[^`]+`)/).map(p=>/^`[^`]+`$/.test(p)?`<code>${esc(p.slice(1,-1))}</code>`:esc(p).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,'<a href="$2" rel="noopener">$1</a>')).join('');
+const okI=i=>/^[\w-]{8,64}$/.test(i||''),src=i=>'assets/'+i+'.png';
+const md=t=>{let out='',para=[],li=[];const flush=()=>{if(para.length)out+=`<p dir="auto">${para.map(inl).join('<br>')}</p>`;if(li.length)out+=`<ul>${li.map(x=>`<li>${inl(x)}</li>`).join('')}</ul>`;para=[];li=[]};
+ const L=String(t||'').split(/\r?\n/);
+ for(let i=0;i<L.length;i++){const l=L[i];let m;
+  if(/^```/.test(l)){flush();const c=[];while(++i<L.length&&!/^```/.test(L[i]))c.push(L[i]);out+=`<pre tabindex="0"><code>${esc(c.join('\n'))}</code></pre>`}
+  else if(m=/^(#{1,3})\s+(.*)/.exec(l)){flush();const h=m[1].length<3?2:3;out+=`<h${h}>${inl(m[2])}</h${h}>`}
+  else if(m=/^[-*]\s+(.*)/.exec(l)){if(para.length)flush();li.push(m[1])}
+  else if((m=/^!\[([^\]]*)\]\(img:([\w-]+)\)\s*$/.exec(l))&&okI(m[2])){flush();out+=`<figure><img src="${src(m[2])}" alt="${esc(m[1])}">${m[1]?`<figcaption dir="auto">${esc(m[1])}</figcaption>`:''}</figure>`}
+  else if(m=/^>\s?(.*)/.exec(l)){flush();out+=`<blockquote>${inl(m[1])}</blockquote>`}
+  else if(!l.trim())flush();else{if(li.length)flush();para.push(l)}}
+ flush();return out};
+const okF=f=>/^lab\/[\w-]+\.(txt|xlsx|zip)$/.test(f||'');
+const lab=l=>`<section class="lab" id="lab"><h2>עשו זאת בעצמכם</h2><p>${esc(l.intro)}</p><div class="acts">${okF(l.file)?`<a class="btn go" href="${esc(l.file)}" download="${esc(l.name)}">${esc(l.btn||'הורדת קובץ הלוג')} (${esc(l.size)})</a>`:''}${/^https:\/\/(www\.)?github\.com\//.test(l.gh||'')?`<a class="btn go" rel="noopener" href="${esc(l.gh)}">${esc(l.ghLabel||'הקוד המלא ב-GitHub')}</a>`:''}</div><p id="dl" role="status"></p>
+<h3>איך מתחילים</h3><p>${esc(l.how)}</p>${l.cmd?`<pre tabindex="0"><code>${esc(l.cmd)}</code></pre>`:''}${l.note?`<p>${esc(l.note)}</p>`:''}
+<h3>${esc(l.qt||'שאלות לחקירה')}</h3><ol>${(l.qs||[]).map(x=>`<li>${esc(x.q)}<details><summary>${esc(l.hint||'לתשובה')}</summary>${para(x.a)}</details></li>`).join('')}</ol></section>`;
+const PIC={term:'M-17-13H17V13H-17ZM-11-5l6 5-6 5M-1 6H9',file:'M-11-16H4L12-8V16H-11ZM4-16V-8H12M-5 0H6M-5 7H6',log:'M-15-11H15M-15-3H15M-15 5H7M-15 13H11',port:'M-15 0a15 15 0 1 0 30 0a15 15 0 1 0-30 0M-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0',bad:'M-12 6c0-22 24-22 24 0ZM-17 6H17M-6 13h.1M6 13h.1',wall:'M-15-12H15V12H-15ZM-15 0H15M0-12V0M-7 0V12M8 0V12',mail:'M-16-11H16V11H-16ZM-16-11L0 3L16-11',pc:'M-16-13H16V7H-16ZM-7 14H7M0 7V14',key:'M-4 0a7 7 0 1 0-14 0a7 7 0 1 0 14 0ZM-4 0H16V7M9 0V5',many:'M-17-13H5V2H-17ZM-5-5H17V10H-5ZM0 15H12',disk:'M-14-10c0-7 28-7 28 0V10c0 7-28 7-28 0ZM-14-10c0 7 28 7 28 0M-14 0c0 7 28 7 28 0',cloud:'M-11 10c-10 0-9-13 0-13c1-13 19-13 20 0c10 0 10 13 1 13Z'};
+const steps=p=>p.story?.steps||[];
+let at=0,atId='',openLab=false,ans={};
+const mapOf=(st,i)=>{const N=Object.fromEntries((st.nodes||[]).map(n=>[n.id,n]));if(!st.nodes?.length)return '';
+ const S=st.steps,cur=S[i],has=(k,id)=>S.slice(0,i+1).some(x=>(x[k]||[]).includes(id)),name=e=>e[0]+'>'+e[1],past=new Map();
+ S.slice(0,i+1).forEach((x,j)=>(x.edges||[]).forEach(e=>past.set(name(e),[e,j===i])));
+ const lines=[...past.values()].map(([e,now])=>{const a=N[e[0]],b=N[e[1]];if(!a||!b)return '';const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,k=(+e[2]||0),cx=(a.x+b.x)/2-dy/L*k,cy=(a.y+b.y)/2+dx/L*k,
+  cut=(n,d)=>{const x=cx-n.x,y=cy-n.y,l=Math.hypot(x,y)||1,q=y/l>.5?d+24:d;return [n.x+x/l*q,n.y+y/l*q]},f=cut(a,33),t=cut(b,40);return `<path class="edge${now?' now':''}" marker-end="url(#ar)" d="M${f.map(v=>v.toFixed(1))}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${t.map(v=>v.toFixed(1))}"/>`}).join('');
+ return `<svg viewBox="0 0 480 470" role="img" aria-label="תרשים של מה שידוע בשלב הזה"><defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#5ff0e2"/></marker></defs>${lines}${st.nodes.map(n=>`<g class="node${(cur.on||[]).includes(n.id)?' now':''}${has('hit',n.id)?' hit':''}" transform="translate(${+n.x||0} ${+n.y||0})"><circle r="30"/><path d="${Object.hasOwn(PIC,n.icon)?PIC[n.icon]:PIC.pc}"/><text y="51">${esc(n.label)}</text></g>`).join('')}${S.slice(0,i+1).some(x=>x.hit?.length)?`<text class="key" x="240" y="462">${esc(st.legend||'אדום: יש עדות לפריצה או להדבקה')}</text>`:''}</svg>`};
+const funnel=f=>`<div class="fun" role="img" aria-label="${esc(f.map(x=>x[0]+': '+x[1]).join(', '))}">${f.map(x=>`<div><span>${esc(x[0])}<b>${(+x[1]||0).toLocaleString('en-US')}</b></span><i style="width:${(100*(+x[1]||0)/(+f[0][1]||1)).toFixed(2)}%"></i></div>`).join('')}</div>`;
+const para=t=>String(t||'').split(/\n+/).map(q=>`<p dir="auto">${inl(q)}</p>`).join('');
+const work=x=>x.how||x.cmd||x.drop?`<div class="work">${x.how||x.cmd?`<div><h3>איך בדקתי</h3>${x.how?para(x.how):''}${x.cmd?`<pre tabindex="0"><code>${esc(x.cmd)}</code></pre>`:''}</div>`:''}${x.drop?`<div><h3>מה סיננתי, ולמה</h3>${para(x.drop)}</div>`:''}</div>`:'';
+const skills=k=>k?`<section class="skills"><h2>${esc(k.t)}</h2><dl>${(k.items||[]).map(x=>`<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>${k.mitre?.length?`<h3 style="margin-top:30px">טכניקות שזיהיתי, לפי MITRE ATT&amp;CK</h3><ul>${k.mitre.map(x=>`<li><bdi>${esc(x[0])}</bdi> ${esc(x[1])}</li>`).join('')}</ul>`:''}${k.note?`<p style="color:var(--soft)">${esc(k.note)}</p>`:''}</section>`:'';
+const scene=p=>{const st=p.story,S=st.steps,i=at,x=S[i],a=ans[i],last=i===S.length-1;
+ return `<div class="scene">${x.funnel?.length?funnel(x.funnel):okI(x.pic)?`<div class="pane"><img src="${src(x.pic)}" alt="${esc('צילום מ-IDA: '+x.t)}"></div>`:x.art?`<div class="pane"><pre tabindex="0">${esc(x.art)}</pre></div>`:mapOf(st,i)}<div class="say" aria-live="polite">${x.time?`<time>${esc(x.time)}</time>`:''}<h2 dir="auto">${esc(x.t)}</h2>${String(x.x||'').split(/\n+/).map(q=>`<p dir="auto">${inl(q)}</p>`).join('')}${x.ask?`<div class="ask"><b>${esc(x.ask.q)}</b><div>${x.ask.o.map((o,j)=>`<button data-o="${j}" class="${a===undefined?'':j===x.ask.ok?'yes':j===a?'no':''}">${esc(o)}</button>`).join('')}</div>${a===undefined?'':`<p>${a===x.ask.ok?'נכון. ':'לא בדיוק. '}${esc(x.ask.why)}</p>`}</div>`:''}${x.log?`<details><summary>איך זה נראה בלוג</summary><pre>${esc(x.log)}</pre></details>`:''}</div></div>${okI(x.shot)?`<details class="shot"><summary>צילום מסך מהבדיקה שלי</summary><div tabindex="0" role="group" aria-label="צילום מסך, אפשר לגלול לצדדים"><img src="${src(x.shot)}" alt="${esc('צילום מסך של הטרמינל: '+x.t)}"></div></details>`:''}${work(x)}
+ <div class="steps">${S.map((y,j)=>`<button data-s="${j}" aria-label="${esc('שלב '+(j+1)+': '+y.t)}" class="${j<i?'past':''}"${j===i?' aria-current="step"':''}></button>`).join('')}</div>
+ <div class="walk"><button data-s="${i-1}"${i?'':' disabled style="visibility:hidden"'}>הקודם</button><span>${i+1} מתוך ${S.length}</span>${last?(p.lab?'<button class="go" data-lab="1">עשו זאת בעצמכם</button>':'<button data-s="0">מההתחלה</button>'):`<button class="go" data-s="${i+1}">הבא</button>`}</div>`};
+const GH='https://github.com/hadasdonat';
+const ABOUT=`<div class="lead"><img src="img/hadas.webp" width="820" height="918" alt="איור של הדס"><div><div class="tag">עליי</div><h1>הדס</h1><p>סטודנטית ללימודי סייבר, שאוהבת לפרק דברים כדי להבין איך הם עובדים. הבלוג הזה הוא יומן הפרויקטים שלי: מה חקרתי, איך ניגשתי לזה, ומה למדתי בדרך, גם כשמשהו לא הסתדר.</p></div></div>
+<h2>מה מעניין אותי</h2><ul class="me-list"><li>חקר חולשות</li><li>ניתוח נוזקות</li><li>Reverse Engineering</li><li>חקירת אירועים</li><li>אבטחת AI ו-MCP</li></ul>
+<div class="body-a"><p>אני לומדת הכי טוב דרך עשייה: לקחת מערכת, לשבור אותה בסביבה מבודדת, ואז להבין איך מגינים עליה. בכל פרויקט אני מקפידה להפריד בין מה שהוכחתי לבין מה שנשאר השערה, כי בחקירה זה בדיוק מה שחשוב.</p></div>
+<h2>הפרויקטים כאן</h2><div class="cards"><a href="#p-mdr-meridian"><b>חקירת אירוע MDR</b><span>מעקב אחרי תוקף דרך 50,046 שורות לוג</span></a><a href="#p-wonderland"><b>Reverse Engineering</b><span>פתרון שלבים של Wonderland ושחזור קוד</span></a><a href="#p-fake-ping"><b>ניתוח נוזקות</b><span>ping מזויף תחת ניתוח דינאמי</span></a></div>
+<h2>יצירת קשר</h2><p>אפשר לראות עוד מהקוד שלי ב-GitHub. את שאר הפרטים אעדכן בקרוב.</p><div class="contact"><a class="btn go" rel="noopener" href="${GH}">GitHub</a><span class="blank">LinkedIn — בקרוב</span><span class="blank">אימייל — בקרוב</span></div>`;
+const now=()=>posts.find(x=>x.id===location.hash.slice(1));
+const go=(i,foc)=>{const p=now(),el=$('story');if(!p||!el||!steps(p)[i])return;at=i;el.innerHTML=scene(p);if(foc)el.querySelector(foc)?.focus({preventScroll:true})};
+const toText=st=>(st?.steps||[]).map(x=>'## '+x.t+'\n'+(x.x||'')+(x.how?'\n> איך בדקתי: '+x.how.replace(/\n+/g,' '):'')+(x.drop?'\n> מה סיננתי: '+x.drop.replace(/\n+/g,' '):'')).join('\n\n');
+const fromText=(t,old)=>{const S=String(t||'').split(/^##[ \t]+/m).slice(1).map((b,i)=>{const [h,...l]=b.split('\n'),pick=k=>l.filter(v=>v.startsWith(k)).map(v=>v.slice(k.length).trim()).join(' '),H='> איך בדקתי:',D='> מה סיננתי:';return {...(old?.steps?.[i]||{}),t:h.trim(),x:l.filter(v=>!v.startsWith(H)&&!v.startsWith(D)).join('\n').trim(),how:pick(H),drop:pick(D)}}).filter(x=>x.t);return S.length?{...(old||{}),steps:S}:null};
+const bodyOf=p=>{if(!steps(p).length)return rest(p);
+ return `<section class="story" id="story" aria-label="הסיפור, שלב אחרי שלב">${scene(p)}</section>${skills(p.skills)}${p.lab?`<button class="go try" id="try" data-lab="1" aria-expanded="${openLab}"${openLab?' hidden':''}>עשו זאת בעצמכם</button><div id="more"${openLab?'':' hidden'}>${rest(p)}</div>`:rest(p)}`};
+const rest=p=>p.lab?`${lab(p.lab)}<details class="sol"><summary>הפתרון שלי, שלב אחרי שלב</summary><div class="body">${md(p.text)}</div>${okF(p.lab.sol)?`<div class="acts"><a class="btn" href="${esc(p.lab.sol)}" download="${esc(p.lab.solName)}">הורדת ציר הזמן וה-IOC (Excel)</a></div><p id="dl2" role="status"></p>`:''}</details>`:`<div class="body">${md(p.text)}</div>`;
+const grab=async b=>{const out=b.closest('.sol')?$('dl2'):$('dl');b.disabled=true;out.textContent='מכינה את הקובץ…';
+ try{const d=await window.claude?.use('downloads');if(!d){out.textContent='ההורדה לא זמינה בתצוגה הזאת.';return}
+  const f=await fetch(b.dataset.f);if(!f.ok)throw 0;await d.save({filename:b.dataset.n,data:await f.blob()});out.textContent='הקובץ נשלח להורדה.'}
+ catch(e){out.textContent=e?.code==='declined'?'ההורדה בוטלה.':e?.code==='host_unavailable'?'האפליקציה הזאת לא שומרת קבצים. אפשר לפתוח את הבלוג בדפדפן במחשב.':'ההורדה נכשלה. אפשר לנסות שוב.'}
+ finally{b.disabled=false}};
+const byDate=(a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0);
+const box=(h,p)=>`<div class="empty"><div><h3>${h}</h3><p>${p}</p></div>${art('ניתוח CVE','hadas')}</div>`;
+
+const list=()=>{
+ pills();
+ $('new').hidden=!owner||!db||!!ed;
+ $('drafts').hidden=!owner||!drafts.length;
+ $('dlist').innerHTML=drafts.map(d=>`<button data-d="${esc(d.id)}">${esc(d.title||'טיוטה בלי כותרת')}</button>`).join('');
+ if(state==='load')return;
+ if(state==='none'){$('list').innerHTML=box('הפוסטים מחכים מאחורי התחברות','כדי לקרוא אותם צריך להיות מחוברים לחשבון Claude.');return}
+ if(state==='err'){$('list').innerHTML=box('הפוסטים לא נטענו','אפשר לרענן את הדף ולנסות שוב.');return}
+ if(!posts.length){$('list').innerHTML=owner?box('הפוסט הראשון שלך יופיע כאן','לוחצים על "פוסט חדש" למעלה. אפשר להתחיל בקטן: כלי שניסית, אתגר שפתרת או משהו שלא הבנת עד היום.'):box('המחקר הראשון בדרך','עוד אין כאן פוסטים. שווה לחזור בקרוב.');return}
+ const q=$('q').value.trim().toLowerCase(),t=topic;
+ const r=posts.filter(p=>(!t||p.topic===t)&&(!q||[p.title,p.sum,p.text,p.topic].join(' ').toLowerCase().includes(q)));
+ $('list').innerHTML=r.map(p=>`<a class="row" href="#${esc(p.id)}">${okI(p.img)?`<img src="${src(p.img)}" alt="">`:art(p.topic,p.id)}<div><small>${esc(nice(p.date))}</small><h3 dir="auto">${esc(p.title)}</h3>${p.sum?`<p dir="auto">${esc(p.sum)}</p>`:''}<small>${esc(p.topic)}${p.video?' · כולל סרטון':''}${p.story?' · הסבר אינטראקטיבי':''}${p.lab?' · אפשר לנסות לבד':''}</small></div></a>`).join('')||'<p>לא נמצאו פוסטים מתאימים.</p>'};
+
+let cmUnsub=null,cmBusy=false;
+const cdate=t=>{try{return new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'long',year:'numeric'})}catch{return ''}};
+const cmSection=p=>`<section class="cm" id="cm"><h2>תגובות</h2><p class="soft">אשמח לשמוע מה חשבתם: שאלה, רעיון, או דרך אחרת לפתור. התגובות מתנהלות ב-GitHub, וצריך רק חשבון GitHub כדי לכתוב.</p><div class="acts"><a class="btn go" rel="noopener noreferrer" target="_blank" href="https://github.com/hadasdonat/security-research/issues/new?title=${encodeURIComponent('תגובה: '+((p&&p.title)||''))}&labels=comment">לכתיבת תגובה</a><a class="btn" rel="noopener noreferrer" target="_blank" href="https://github.com/hadasdonat/security-research/issues">לכל התגובות</a></div></section>`;
+const cmDraw=snap=>{const el=$('cmlist');if(!el)return;const cs=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.at||0)-(b.at||0));
+ el.innerHTML=cs.length?cs.map(c=>`<div class="c"><div class="ch"><b dir="auto">${esc(c.name||'אנונימי')}</b><time>${esc(cdate(c.at))}</time>${owner?`<button class="del" data-cd="${esc(c.id)}">מחיקה</button>`:''}</div><p dir="auto">${esc(c.body)}</p></div>`).join(''):'<p class="soft">אין עדיין תגובות. אפשר להיות הראשונים.</p>'};
+const openComments=id=>{if(cmUnsub){cmUnsub();cmUnsub=null}if(!db||!$('cmlist'))return;
+ const to=setTimeout(()=>{const el=$('cmlist');if(el&&/טוענת/.test(el.textContent))el.innerHTML='<p class="soft">לא הצלחתי לטעון את התגובות כרגע.</p>'},10000);
+ cmUnsub=db.collection('comments').where('post','==',id).onSnapshot(s=>{clearTimeout(to);cmDraw(s)},()=>{clearTimeout(to);const el=$('cmlist');if(el)el.innerHTML='<p class="soft">לא הצלחתי לטעון את התגובות כרגע.</p>'})};
+addEventListener('submit',async e=>{if(e.target.id!=='cmf')return;e.preventDefault();const b=$('cmb').value.trim();if(!b||cmBusy||!db)return;cmBusy=true;$('cmmsg').textContent='שולחת…';
+ try{await db.collection('comments').add({post:atId,name:$('cmn').value.trim().slice(0,40),body:b.slice(0,2000),at:Date.now()});$('cmb').value='';$('cmmsg').textContent='התגובה נוספה.'}
+ catch(err){$('cmmsg').textContent=err&&err.code==='invalid_argument'?'אין לך הרשאה להגיב כאן.':'השליחה נכשלה, אפשר לנסות שוב.'}cmBusy=false});
+addEventListener('click',async e=>{const cid=e.target.dataset&&e.target.dataset.cd;if(!cid||!db||!owner)return;
+ if(e.target.textContent==='מחיקה'){e.target.textContent='בטוח למחוק?';return}
+ try{await db.doc('comments/'+cid).delete()}catch{}});
+let drawn='';
+const view=()=>{
+ const id=location.hash.slice(1),isP=/^p-/.test(id),isA=id==="about",p=isP&&posts.find(x=>x.id===id);
+ $('new').hidden=!owner||!db||!!ed;$('ed').hidden=!ed;$('about').hidden=!!ed||!isA;$('post').hidden=!!ed||!isP;$('posts').hidden=!!ed||isP||isA;$('hero').hidden=!!ed||isP||isA;$('anav').setAttribute('aria-current',isA?'page':'false');if(!isA)$('anav').removeAttribute('aria-current');
+ if(isA){if($('about').dataset.done)return;$('about').dataset.done=1;$('about').innerHTML=ABOUT}if(ed||!isP)return;
+ const sig=JSON.stringify([id,p||state,owner,!!db]);if(sig===drawn)return;drawn=sig;if(id!==atId){atId=id;at=0;openLab=false;ans={}}if(p&&at>=steps(p).length)at=0;$('post').className=p&&steps(p).length?'wide':'';
+ $('post').innerHTML=p?`<a class="btn" href="#posts">לכל הפוסטים</a><h1 dir="auto">${esc(p.title)}</h1><div class="meta">${esc(nice(p.date))} · ${esc(p.topic)}</div>${/^https:\/\//.test(p.video||'')?`<div class="acts"><a class="btn go" rel="noopener" href="${esc(p.video)}">לצפייה בסרטון</a></div>`:''}${okI(p.img)?`<img class="cover" src="${src(p.img)}" alt="${esc(p.title)}">`:''}${bodyOf(p)}${owner?'<div class="acts"><button id="edit">עריכת הפוסט</button></div>':''}${cmSection(p)}`
+ :`<p>${state==='load'?'טוענת את הפוסט…':'הפוסט הזה לא זמין. ייתכן שהוא נמחק, או שצריך להתחבר לחשבון Claude.'}</p><a class="btn" href="#posts">לכל הפוסטים</a>`;
+ if(p)openComments(id);
+};
+const draw=()=>{list();if(!ed)view()};
+
+const read=()=>{for(const f of F)ed[f]=$(f).value;ed.stepsText=$('steps').value;return ed};
+const keep=v=>{try{v?localStorage.setItem(KEY,JSON.stringify(v)):localStorage.removeItem(KEY)}catch{}};
+const kept=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
+const say=t=>$('msg').textContent=t;
+const preview=on=>{$('prev').hidden=!on;$('text').hidden=$('bar').hidden=on;$('pv').textContent=on?'חזרה לעריכה':'תצוגה מקדימה';if(on)$('prev').innerHTML=md($('text').value)||'<p>עוד אין תוכן.</p>'};
+let assets=null;
+const pic=()=>{$('addc').hidden=$('addi').hidden=!assets;$('picbox').hidden=!assets&&!ed?.img;$('thumb').hidden=$('rmc').hidden=!ed?.img;if(ed?.img)$('thumb').src=src(ed.img);else $('thumb').removeAttribute('src');$('addc').textContent=ed?.img?'החלפת התמונה':'בחירת תמונה'};
+const shrink=async f=>{if(f.type==='image/gif')return f;const b=await createImageBitmap(f),k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return new Promise((y,n)=>c.toBlob(o=>o?y(o):n(Error()),'image/jpeg',.9))};
+const send=async(inp,use)=>{const f=inp.files[0],id=ed?.id;inp.value='';if(!f||!assets||busy)return;busy=true;say('מעלה את התמונה…');
+ try{const r=await assets.upload(await shrink(f));if(ed?.id===id){use(r.id);keep(read());say('התמונה נוספה. היא תופיע בבלוג אחרי שמירת הפוסט.')}}
+ catch(e){say(e?.code==='too_large'?'התמונה גדולה מדי.':e?.code==='quota_or_state'?'אין יותר מקום לתמונות.':'לא הצלחתי להעלות את התמונה. אפשר לנסות קובץ JPG או PNG.')}busy=false};
+const open=(d,live,note)=>{ed={id:d.id||'p-'+Date.now().toString(36),live:!!live,at:d.at||0,...(d.lab?{lab:d.lab}:{}),...(okI(d.img)?{img:d.img}:{}),...(d.story?{story:d.story}:{}),...(d.skills?{skills:d.skills}:{})};$('steps').value=d.stepsText??toText(d.story);pic();
+ for(const f of F)$(f).value=d[f]||(f==='date'?today():'');
+ read();sure=false;$('edh').textContent=live?'עריכת פוסט':'פוסט חדש';$('pub').textContent=live?'עדכון הפוסט':'פרסום';$('save').hidden=!!live;$('del').textContent='מחיקה';$('del').hidden=!live&&!drafts.some(x=>x.id===ed.id);
+ preview(false);say(note||'');view();scrollTo(0,0)};
+const shut=h=>{ed=null;keep(null);if(h&&location.hash!==h)location.hash=h;draw();scrollTo(0,0)};
+const run=async(fn)=>{if(busy)return;busy=true;say('שומרת…');try{await fn()}catch(e){say(e?.code==='quota_exceeded'?'אין יותר מקום לשמירה. צריך למחוק פוסטים ישנים.':'השמירה נכשלה. הטקסט עדיין כאן, אפשר לנסות שוב.')}busy=false};
+const doc=()=>{read();const o={at:ed.at||Date.now(),...(ed.lab?{lab:ed.lab}:{}),...(ed.img?{img:ed.img}:{}),...(ed.skills?{skills:ed.skills}:{})};for(const f of F)o[f]=ed[f].trim();const st=fromText(ed.stepsText,ed.story);if(st)o.story=st;return o};
+const okVideo=()=>{const v=$('video').value.trim();if(v&&!/^https:\/\//.test(v)){say('קישור לסרטון צריך להתחיל ב-https://');$('video').focus();return false}return true};
+
+$('new').onclick=()=>{const k=kept();k&&!k.live?open(k,false,'שחזרתי טקסט שלא נשמר בפעם הקודמת.'):open({})};
+$('dlist').onclick=e=>{const d=drafts.find(x=>x.id===e.target.dataset.d);if(d)open(d)};
+$('post').onclick=e=>{const D=e.target.dataset;if(D.f)return grab(e.target);
+ if(D.s!==undefined){const w=e.target.closest('.walk');go(+D.s,w?'.walk .go':`.steps [data-s="${+D.s}"]`);const el=$('story');if(el.getBoundingClientRect().top<-40)el.scrollIntoView();return}
+ if(D.o!==undefined){ans[at]=+D.o;return go(at,`[data-o="${+D.o}"]`)}
+ if(D.lab){openLab=true;$('try').hidden=true;$('more').hidden=false;$('lab').scrollIntoView();return}
+ if(e.target.id==='edit'){const id=location.hash.slice(1),p=posts.find(x=>x.id===id),k=kept();if(k?.live&&k.id===id)open(k,true,'שחזרתי שינויים שלא נשמרו.');else if(p)open(p,true)}};
+$('q').oninput=list;
+addEventListener('keydown',e=>{if(ed||!/^Arrow(Left|Right)$/.test(e.key)||!e.target.closest?.('#story'))return;e.preventDefault();go(at+(e.key==='ArrowLeft'?1:-1),'.walk .go')});
+$('ft').onclick=e=>{const t=e.target.dataset.t;if(t===undefined)return;topic=t;for(const b of $('ft').children)b.setAttribute('aria-pressed',b.dataset.t===t);list()};
+$('ed').addEventListener('input',()=>{if(ed){keep(read());say('')}});
+$('bar').onclick=e=>{const w=e.target.dataset.w,t=$('text');
+ if(e.target.id==='tpl')t.value=t.value.trim()?t.value+'\n\n'+TPL:TPL;
+ else if(w){const [a,b]=w.split('|'),s=t.selectionStart,x=t.value.slice(s,t.selectionEnd);const nl=/^(#|-|```)/.test(a)&&s&&t.value[s-1]!=='\n'?'\n':'';t.setRangeText(nl+a+x+b,s,t.selectionEnd,'end');t.selectionStart=t.selectionEnd=s+nl.length+a.length+x.length}
+ else return;t.focus();keep(read())};
+$('addc').onclick=()=>$('cover').click();$('addi').onclick=()=>$('inimg').click();
+$('cover').onchange=e=>send(e.target,i=>{ed.img=i;pic()});
+$('inimg').onchange=e=>send(e.target,i=>{const t=$('text'),a=t.selectionStart,n=a&&t.value[a-1]!=='\n'?'\n':'';t.setRangeText(n+'![](img:'+i+')\n',a,a,'end')});
+$('rmc').onclick=()=>{delete ed.img;pic();keep(read());say('התמונה הוסרה. השינוי יישמר עם הפוסט.')};
+$('pv').onclick=()=>preview($('prev').hidden);
+$('cancel').onclick=()=>shut();
+$('save').onclick=()=>okVideo()&&run(async()=>{const id=ed.id;await db.doc('drafts/'+id).set(doc());keep(null);$('del').hidden=false;say('הטיוטה נשמרה. רק את רואה אותה.')});
+$('ed').onsubmit=e=>{e.preventDefault();
+ if(!$('title').value.trim()){say('חסרה כותרת.');$('title').focus();return}
+ if(!$('topic').value.trim()){say('חסר נושא.');$('topic').focus();return}
+ if(!$('text').value.trim()&&!fromText($('steps').value)){say('חסר תוכן.');preview(false);$('text').focus();return}
+ if(okVideo())run(async()=>{const id=ed.id,o=doc(),was=drafts.some(x=>x.id===id);await db.doc('posts/'+id).set(o);
+  posts=[{...o,id},...posts.filter(x=>x.id!==id)].sort(byDate);shut('#'+id);if(was)await db.doc('drafts/'+id).delete().catch(()=>{})})};
+$('del').onclick=()=>{if(!sure){sure=true;$('del').textContent='בטוחה? למחוק לצמיתות';return}
+ run(async()=>{const id=ed.id,c=ed.live?'posts':'drafts';await db.doc(c+'/'+id).delete();if(c==='posts')posts=posts.filter(x=>x.id!==id);shut('#posts')})};
+addEventListener('hashchange',()=>{if(ed)return;view();if(/^#(p-|about$)/.test(location.hash))scrollTo(0,0);else if(location.hash.length>1)$(location.hash.slice(1))?.scrollIntoView()});
+
+const cv=$('cv'),cx=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)');let last=0,seen=true;
+const waves=t=>{const w=cv.clientWidth,h=cv.clientHeight,k=Math.min(devicePixelRatio||1,2);if(cv.width!==Math.round(w*k)||cv.height!==Math.round(h*k)){cv.width=Math.round(w*k);cv.height=Math.round(h*k)}
+ cx.setTransform(k,0,0,k,0,0);cx.clearRect(0,0,w,h);
+ for(let i=0;i<19;i++){const y0=i*h/17-20,a=Math.max(.05,.62*(1-y0/h)),big=i%4===1;cx.beginPath();
+  for(let x=-10;x<=w+14;x+=12){const y=y0+Math.sin(x/210+i*.42+t/5200)*42+Math.sin(x/83-i*.8-t/7400)*17+Math.sin(x/390+i*.2+t/9000)*34;x<0?cx.moveTo(x,y):cx.lineTo(x,y)}
+  cx.strokeStyle=`rgba(38,190,180,${big?a:a*.5})`;cx.lineWidth=big?2.6:1.2;cx.stroke()}};
+const tick=t=>{if(calm.matches||!seen)return;if(t-last>40){last=t;waves(t)}requestAnimationFrame(tick)};
+const eye=new IntersectionObserver(e=>{const was=seen;seen=e[0].isIntersecting;if(seen&&!was)requestAnimationFrame(tick)});eye.observe(cv);
+const size=new ResizeObserver(()=>waves(last));size.observe(cv);requestAnimationFrame(tick);
+
+const start=async d=>{
+ if(d?.ed)open(d.ed,d.ed.live);
+ draw();
+ const slow=setTimeout(()=>{$('late').textContent='הטעינה נמשכת יותר מהרגיל. הפוסטים יופיעו כאן כשיהיה חיבור.'},10000);
+ const done=()=>{clearTimeout(slow);$('late').textContent=''};
+ let user=null;
+ try{[db,user]=await Promise.all([window.claude?.use('db')??null,window.claude?.use('user')??null])}catch{}
+ owner=(await user?.isOwner())??false;
+ if(owner)Promise.resolve(window.claude.use('assets')).then(a=>{assets=a;pic()}).catch(()=>{});
+ if(!db){try{const f=await fetch('data/posts.json');if(f.ok)posts=(await f.json()).sort(byDate)}catch{}state=posts.length?'ok':'none';done();draw();return}
+ const rows=s=>s.docs.map(x=>({...x.data(),id:x.id})).sort(byDate);
+ db.collection('posts').onSnapshot(s=>{posts=rows(s);if(!s.metadata.fromCache||posts.length){state='ok'}if(!s.metadata.fromCache)done();draw()},()=>{state=posts.length?'ok':'err';done();draw()});
+ if(owner)db.collection('drafts').onSnapshot(s=>{drafts=rows(s);list()},()=>{});
+};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({ed:ed?{...read()}:null}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
 </body>
 </html>
